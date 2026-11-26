@@ -3,33 +3,31 @@ import StockList from './components/StockList.jsx'
 import ItemForm from './components/ItemForm.jsx'
 import TabBar from './components/TabBar.jsx'
 import ShoppingList from './components/ShoppingList.jsx'
+import TemplatePicker from './components/TemplatePicker.jsx'
 
 // localStorage에 저장할 때 쓰는 이름표
 const STORAGE_KEY = 'home-stock-items'
-
-// 처음 실행할 때 보여줄 예시 데이터 (나중에 필수템 템플릿으로 바꿀 예정)
-const sampleItems = [
-  { id: 1, name: '우유', location: 'fridge', quantity: 1, minQuantity: 1, expiry: '2026-11-29', consumable: true },
-  { id: 2, name: '계란', location: 'fridge', quantity: 6, minQuantity: 4, expiry: '2026-12-10', consumable: false },
-  { id: 3, name: '휴지', location: 'bath', quantity: 3, minQuantity: 2, expiry: '', consumable: true },
-  { id: 4, name: '샴푸', location: 'bath', quantity: 1, minQuantity: 1, expiry: '', consumable: true },
-  { id: 5, name: '라면', location: 'kitchen', quantity: 5, minQuantity: 2, expiry: '2027-03-01', consumable: false },
-  { id: 6, name: '쌀', location: 'kitchen', quantity: 1, minQuantity: 1, expiry: '', consumable: false },
-  { id: 7, name: '세제', location: 'living', quantity: 2, minQuantity: 1, expiry: '', consumable: true },
-]
 
 // 영수증에 찍을 오늘 날짜 (앱을 열 때 한 번만 계산)
 const today = new Date().toLocaleDateString('ko-KR')
 
 function App() {
   // 물건 목록은 App이 들고 있고, 필요한 컴포넌트에 props로 내려줌
-  // 저장된 게 있으면 그걸 쓰고, 없으면(첫 실행) 예시 데이터로 시작
+  // 저장된 게 있으면 그걸 쓰고, 없으면(첫 실행) 빈 목록으로 시작
   const [items, setItems] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEY)
-    return saved ? JSON.parse(saved) : sampleItems
+    return saved ? JSON.parse(saved) : []
   })
   // 지금 보고 있는 탭 ('stock' / 'shopping' / 'add')
   const [tab, setTab] = useState('stock')
+  // 추가 탭에서 템플릿 고르기 화면을 열었는지
+  const [showTemplate, setShowTemplate] = useState(false)
+
+  // 탭 바꾸기. 다른 탭으로 가면 템플릿 화면은 닫기
+  function changeTab(newTab) {
+    setTab(newTab)
+    setShowTemplate(false)
+  }
 
   // items가 바뀔 때마다 localStorage에 저장
   useEffect(() => {
@@ -88,6 +86,19 @@ function App() {
     setTab('stock')
   }
 
+  // 템플릿에서 고른 물건들을 한 번에 담기
+  function addTemplateItems(picked) {
+    const newItems = picked.map((t, index) => ({
+      ...t, // name, location, minQuantity, consumable
+      id: Date.now() + index, // 한 번에 여러 개라 시간이 같으니 순서 번호를 더해 id 겹침 막기
+      quantity: t.minQuantity, // 일단 '있다'고 보고 최소 수량만큼 (장보기 목록에 바로 안 올라가게)
+      expiry: '',
+    }))
+    setItems([...items, ...newItems])
+    setShowTemplate(false)
+    setTab('stock')
+  }
+
   return (
     <div className="app">
       {/* 영수증 맨 위 머리말 */}
@@ -98,7 +109,11 @@ function App() {
       </header>
 
       {/* 선택된 탭의 화면만 보여주기 */}
-      {tab === 'stock' && (
+      {/* 물건이 하나도 없으면(첫 실행) 재고 대신 템플릿 고르기 */}
+      {tab === 'stock' && items.length === 0 && (
+        <TemplatePicker existingNames={[]} onPick={addTemplateItems} />
+      )}
+      {tab === 'stock' && items.length > 0 && (
         <StockList
           items={items}
           onChangeQuantity={changeQuantity}
@@ -109,9 +124,23 @@ function App() {
         />
       )}
       {tab === 'shopping' && <ShoppingList items={items} onRestock={restock} />}
-      {tab === 'add' && <ItemForm onAdd={addItem} />}
+      {tab === 'add' && showTemplate && (
+        <TemplatePicker
+          existingNames={items.map((item) => item.name)}
+          onPick={addTemplateItems}
+          onCancel={() => setShowTemplate(false)}
+        />
+      )}
+      {tab === 'add' && !showTemplate && (
+        <>
+          <button className="template-open-button" onClick={() => setShowTemplate(true)}>
+            📋 필수템 템플릿에서 고르기
+          </button>
+          <ItemForm onAdd={addItem} />
+        </>
+      )}
 
-      <TabBar tab={tab} onChangeTab={setTab} />
+      <TabBar tab={tab} onChangeTab={changeTab} />
     </div>
   )
 }

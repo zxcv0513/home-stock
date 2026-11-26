@@ -20,6 +20,7 @@ body {
   font-family: var(--font);
   color: var(--ink);
   background: var(--desk);
+  word-break: keep-all; /* 한글이 단어 중간에서 줄바꿈되지 않게 */
 }
 
 /* 버튼, 입력칸도 같은 글꼴 쓰기 (원래는 따로 놂) */
@@ -364,4 +365,63 @@ button {
   background: var(--ink);
   color: var(--paper);
   font-weight: 700;
+}
+
+/* ----- 필수템 템플릿 ----- */
+.section-title {
+  margin: 0 0 4px;
+  font-size: 18px;
+  text-align: center;
+}
+
+.hint {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--faded);
+  text-align: center;
+}
+
+.template-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--faded);
+}
+
+/* 위치 이름: [ 냉장고 ] 처럼 */
+.template-group h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--faded);
+}
+
+.template-group h3::before {
+  content: '[ ';
+}
+
+.template-group h3::after {
+  content: ' ]';
+}
+
+.template-picker .submit-button {
+  margin-top: 20px;
+}
+
+.cancel-button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--ink);
+  background: none;
+}
+
+/* 추가 탭 맨 위의 템플릿 열기 버튼 */
+.template-open-button {
+  width: 100%;
+  margin-bottom: 20px;
+  padding: 12px;
+  border: 2px dashed var(--ink);
+  background: none;
+  font-size: 15px;
 }

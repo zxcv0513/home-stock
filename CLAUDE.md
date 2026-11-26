@@ -28,7 +28,9 @@ App (items 배열 관리 + localStorage)
 │  └─ ItemCard (물건 하나)
 ├─ ShoppingList (장보기 탭)
 ├─ ItemForm (추가 탭)
+├─ TemplatePicker (필수템 템플릿 고르기: 첫 실행 시 재고 탭, 또는 추가 탭에서 열기)
 └─ TabBar (아래 탭)
+data.js: 위치 목록(locations), 필수템 템플릿(templateItems)
 
 ## 만드는 순서
 1. Vite 프로젝트 만들기 + 가짜 데이터 배열로 재고 목록 화면 그리기

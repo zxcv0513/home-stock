@@ -1,14 +1,9 @@
 import { useState } from 'react'
 import ItemCard from './ItemCard.jsx'
+import { locations } from '../data.js'
 
-// 위치 필터 버튼 목록 (value는 데이터에 저장되는 값, label은 화면에 보이는 글자)
-const locations = [
-  { value: 'all', label: '전체' },
-  { value: 'fridge', label: '냉장고' },
-  { value: 'bath', label: '욕실' },
-  { value: 'kitchen', label: '주방' },
-  { value: 'living', label: '생활용품' },
-]
+// 위치 필터 버튼 목록: 맨 앞에 '전체'를 붙이기
+const filters = [{ value: 'all', label: '전체' }, ...locations]
 
 function StockList({
   items,
@@ -45,7 +40,7 @@ function StockList({
       </div>
 
       <div className="filter">
-        {locations.map((loc) => (
+        {filters.map((loc) => (
           <button
             key={loc.value}
             className={selected === loc.value ? 'active' : ''}
