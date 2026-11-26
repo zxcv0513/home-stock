@@ -1,0 +1,88 @@
+import { useState } from 'react'
+
+// 새 물건을 추가하는 폼
+function ItemForm({ onAdd }) {
+  // 입력칸마다 state 하나씩 (처음 값 = 기본값)
+  const [name, setName] = useState('')
+  const [location, setLocation] = useState('fridge')
+  const [quantity, setQuantity] = useState(1)
+  const [minQuantity, setMinQuantity] = useState(1)
+  const [expiry, setExpiry] = useState('')
+  // 대부분 소모품이라 처음엔 체크된 상태로 (입력을 줄이려고)
+  const [consumable, setConsumable] = useState(true)
+
+  function handleSubmit(e) {
+    e.preventDefault() // 폼 제출 시 페이지가 새로고침되는 걸 막기
+
+    // 이름이 비어 있으면 추가하지 않기 (trim은 앞뒤 공백 제거)
+    if (name.trim() === '') {
+      alert('이름을 입력해 주세요')
+      return
+    }
+
+    onAdd({
+      id: Date.now(),
+      name: name.trim(),
+      location,
+      quantity: Number(quantity), // 입력칸 값은 글자라서 숫자로 바꾸기
+      minQuantity: Number(minQuantity),
+      expiry,
+      consumable,
+    })
+
+    // 다음 입력을 위해 칸 비우기
+    setName('')
+    setQuantity(1)
+    setMinQuantity(1)
+    setExpiry('')
+    setConsumable(true)
+  }
+
+  return (
+    <form className="item-form" onSubmit={handleSubmit}>
+      <label>
+        이름
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="예: 우유" />
+      </label>
+
+      <label>
+        위치
+        <select value={location} onChange={(e) => setLocation(e.target.value)}>
+          <option value="fridge">냉장고</option>
+          <option value="bath">욕실</option>
+          <option value="kitchen">주방</option>
+          <option value="living">생활용품</option>
+        </select>
+      </label>
+
+      <label>
+        지금 수량
+        <input type="number" min="0" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+      </label>
+
+      <label>
+        최소 수량 (사용 중인 것도 포함해서, 이보다 적으면 장보기 목록에 올라가요)
+        <input type="number" min="0" value={minQuantity} onChange={(e) => setMinQuantity(e.target.value)} />
+      </label>
+
+      <label>
+        유통기한 (선택)
+        <input type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
+      </label>
+
+      {/* 체크박스는 value 대신 checked, e.target.value 대신 e.target.checked를 씀 */}
+      <label className="checkbox-label">
+        <input
+          type="checkbox"
+          checked={consumable}
+          onChange={(e) => setConsumable(e.target.checked)}
+        />
+        소모품 (하나 남으면 '사용 중'으로 표시)
+      </label>
+
+      <button type="submit" className="submit-button">추가하기</button>
+    </form>
+  )
+}
+
+export default ItemForm

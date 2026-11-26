@@ -1,0 +1,49 @@
+# home-stock
+
+## 프로젝트
+- 이름: home-stock
+- 위치: ~/Desktop/개인 프로젝트/home-stock (Vite + React)
+- 목적: 자취생이 집에 있는 물건 수량을 관리하고, 장 보러 갈 때 뭐가 없는지 바로 알 수 있게
+- 핵심: 입력은 최소로. 매일 하는 건 + / − 버튼 누르기뿐이어야 함
+
+## 기술 (내가 배운 것만 사용)
+- React (useState, useEffect, props, map, filter, 폼), HTML, CSS
+- 저장은 localStorage (백엔드 없음)
+- 외부 라이브러리는 최대한 쓰지 않기
+- 나중에 GitHub → Cloudflare Pages로 배포 예정
+
+## 화면 (폰에서 쓰기 좋게, 아래 탭 3개)
+1. 재고: 위치별로 보기(전체/냉장고/욕실/주방/생활용품), 물건마다 − + 버튼, 유통기한 있으면 D-day 표시
+2. 장보기: quantity가 minQuantity보다 적은 물건이 자동으로 모이는 목록, 사 온 건 체크하면 수량을 minQuantity만큼 채우기
+3. 추가: 이름, 위치, 수량, 최소 수량(사용 중인 것 포함), 유통기한(선택), 소모품 체크박스(기본 체크)
+
+## 데이터 모양
+{ id: Date.now(), name: '우유', location: 'fridge', quantity: 1, minQuantity: 1, expiry: '2026-11-29', consumable: true }
+location: fridge / bath / kitchen / living, expiry는 없으면 ''
+consumable: 소모품이면 true (수량이 1이면 '(사용 중)' 표시)
+
+## 컴포넌트 구조
+App (items 배열 관리 + localStorage)
+├─ StockList (재고 탭, 위치 필터)
+│  └─ ItemCard (물건 하나)
+├─ ShoppingList (장보기 탭)
+├─ ItemForm (추가 탭)
+└─ TabBar (아래 탭)
+
+## 만드는 순서
+1. Vite 프로젝트 만들기 + 가짜 데이터 배열로 재고 목록 화면 그리기
+2. + − 버튼으로 수량 바꾸기
+3. 추가 폼
+4. localStorage 저장
+5. 장보기 목록
+6. 유통기한 D-day
+7. 디자인 (레트로 영수증 콘셉트) + 배포
+8. 기기 간 동기화: 로그인해서 노트북/폰 어디서든 같은 데이터 보기 (Supabase 또는 Firebase 사용 예정. 이 단계에서만 "백엔드 없음 / 외부 라이브러리 최소" 규칙의 예외)
+추가로 넣고 싶은 것: 처음 실행할 때 자취 필수템 템플릿 고르기, 장보기 목록 복사하기
+
+## 작업 방식
+- 나는 부트캠프 수강생이라 아직 코딩이 익숙하지 않아. 쉬운 말로, 왜 그렇게 하는지 같이 설명해줘
+- 한 번에 한 단계만 진행하고, 끝나면 무엇을 만들었는지 설명한 뒤 내 확인을 기다려줘
+- 코드는 짧고 읽기 쉽게, 주석은 한국어로
+- 응답은 항상 한국어로
+- 커밋은 내가 하라고 할 때만

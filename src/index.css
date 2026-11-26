@@ -1,0 +1,367 @@
+/* ===== 레트로 영수증 디자인 ===== */
+
+/* 색과 글꼴을 한 곳에 모아두기 (바꾸고 싶으면 여기만 고치면 됨) */
+:root {
+  --paper: #fffdf6; /* 영수증 종이 */
+  --desk: #d9d4c7; /* 영수증이 놓인 바닥 */
+  --ink: #2b2b2b; /* 잉크(글자) */
+  --faded: #8a8578; /* 흐린 잉크 */
+  --orange: #d9711c;
+  --red: #c0392b;
+  --font: 'Nanum Gothic Coding', 'Courier New', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--desk);
+}
+
+/* 버튼, 입력칸도 같은 글꼴 쓰기 (원래는 따로 놂) */
+button,
+input,
+select {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* 영수증 종이 한 장 */
+.app {
+  max-width: 480px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 24px 20px 100px; /* 아래 탭에 가려지지 않게 아래 여백 */
+  background: var(--paper);
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.15);
+}
+
+/* ----- 머리말 ----- */
+.receipt-header {
+  text-align: center;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 2px dashed var(--ink); /* 영수증 점선 */
+}
+
+.receipt-header h1 {
+  margin: 8px 0 4px;
+  font-size: 26px;
+  letter-spacing: 4px;
+}
+
+.receipt-header p {
+  margin: 2px 0;
+  font-size: 13px;
+  color: var(--faded);
+}
+
+/* ----- 위치 필터 ----- */
+.filter {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+
+.filter button {
+  padding: 6px 10px;
+  border: 1px solid var(--ink);
+  background: none;
+  white-space: nowrap;
+}
+
+/* 선택된 필터는 검정 바탕에 흰 글씨 (잉크로 찍은 느낌) */
+.filter button.active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* ----- 관리 버튼 ----- */
+.list-header {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+.manage-button {
+  padding: 4px 10px;
+  border: 1px solid var(--ink);
+  background: none;
+  font-size: 13px;
+}
+
+/* ----- 물건 목록: 영수증 한 줄씩 ----- */
+.item-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.item-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--faded);
+}
+
+.item-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.in-use {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--orange);
+}
+
+/* 유통기한 줄 */
+.item-expiry {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--faded);
+}
+
+.item-expiry.soon {
+  color: var(--orange);
+  font-weight: 700;
+}
+
+.item-expiry.expired {
+  color: var(--red);
+  font-weight: 700;
+}
+
+/* 글자처럼 보이는 버튼 (유통기한 누르면 고치기) */
+.text-button {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+}
+
+/* ----- − 수량 + ----- */
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.counter span {
+  min-width: 24px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* 손가락으로 누르기 쉽게 크게, 네모난 도장 느낌 */
+.counter button {
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+  border: 2px solid var(--ink);
+  background: none;
+}
+
+.counter button:active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.counter button:disabled {
+  opacity: 0.25;
+}
+
+/* ----- 관리 모드 버튼들 ----- */
+.manage-buttons {
+  display: flex;
+  flex-wrap: wrap; /* 폭이 좁으면 다음 줄로 */
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+.consumable-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.consumable-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink); /* 체크 색을 잉크색으로 */
+}
+
+.rename-button,
+.delete-button {
+  padding: 6px 8px;
+  font-size: 13px;
+  border: 1px solid var(--ink);
+  background: none;
+}
+
+.delete-button {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* ----- 이름·유통기한 고치는 칸 ----- */
+.name-edit,
+.expiry-edit {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.name-edit input,
+.expiry-edit input {
+  width: 130px;
+  padding: 4px;
+  font-size: 16px; /* 16px보다 작으면 아이폰에서 자동 확대됨 */
+  border: none;
+  border-bottom: 1px solid var(--ink); /* 밑줄만 있는 칸 */
+  background: none;
+}
+
+.name-edit button,
+.expiry-edit button {
+  padding: 4px 8px;
+  font-size: 13px;
+  border: 1px solid var(--ink);
+  background: none;
+}
+
+/* ----- 장보기 ----- */
+.shopping-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.shopping-item input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--ink);
+}
+
+/* 체크한 물건은 줄 긋고 흐리게 */
+.shopping-item .checked {
+  text-decoration: line-through;
+  color: var(--faded);
+}
+
+/* 영수증 합계 줄: 위아래 두 줄 */
+.total {
+  display: flex;
+  justify-content: space-between;
+  margin: 16px 0;
+  padding: 8px 0;
+  font-size: 18px;
+  font-weight: 700;
+  border-top: 2px dashed var(--ink);
+  border-bottom: 2px dashed var(--ink);
+}
+
+.empty {
+  text-align: center;
+  color: var(--faded);
+  margin-top: 40px;
+}
+
+/* ----- 추가 폼 ----- */
+.item-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.item-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.item-form input,
+.item-form select {
+  padding: 8px 2px;
+  font-size: 16px; /* 아이폰 자동 확대 막기 */
+  border: none;
+  border-bottom: 1px solid var(--ink); /* 영수증에 손글씨 쓰는 밑줄 칸 */
+  border-radius: 0;
+  background: none;
+}
+
+.item-form .checkbox-label {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.item-form .checkbox-label input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--ink);
+}
+
+/* 큰 검정 버튼 (추가하기, 채우기) */
+.submit-button {
+  width: 100%;
+  padding: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  border: none;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.submit-button:disabled {
+  opacity: 0.25;
+}
+
+/* ----- 아래 탭 ----- */
+.tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  max-width: 480px;
+  margin: 0 auto;
+  background: var(--paper);
+  border-top: 2px solid var(--ink);
+}
+
+.tab-bar button {
+  flex: 1; /* 버튼 3개가 폭을 똑같이 나눠 갖기 */
+  padding: 16px 0;
+  font-size: 15px;
+  border: none;
+  background: none;
+  color: var(--faded);
+}
+
+.tab-bar button.active {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
