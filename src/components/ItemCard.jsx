@@ -32,6 +32,9 @@ function ItemCard({
   onDelete,
   onRename,
   onToggleConsumable,
+  onChangeMinQuantity,
+  onChangeLocation,
+  locations,
   renaming,
   onStartRename,
   onEndRename,
@@ -103,6 +106,39 @@ function ItemCard({
           <button className="text-button item-expiry" onClick={() => setEditingExpiry(true)}>
             + 유통기한
           </button>
+        )}
+
+        {/* 관리 모드에서만: 최소 수량 − + (누르는 즉시 저장) */}
+        {manageMode && (
+          <div className="min-edit">
+            <span>최소 수량</span>
+            <button
+              onClick={() => onChangeMinQuantity(item.id, -1)}
+              disabled={item.minQuantity === 0}
+            >
+              −
+            </button>
+            <span className="min-number">{item.minQuantity}</span>
+            <button onClick={() => onChangeMinQuantity(item.id, 1)}>+</button>
+          </div>
+        )}
+
+        {/* 관리 모드에서만: 구역 옮기기 (고르는 즉시 저장) */}
+        {manageMode && (
+          <label className="min-edit">
+            <span>구역</span>
+            <select
+              className="location-select"
+              value={item.location}
+              onChange={(e) => onChangeLocation(item.id, e.target.value)}
+            >
+              {locations.map((loc) => (
+                <option key={loc.value} value={loc.value}>
+                  {loc.label}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
       </div>
 

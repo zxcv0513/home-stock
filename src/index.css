@@ -90,6 +90,7 @@ button {
 .list-header {
   display: flex;
   justify-content: flex-end;
+  gap: 6px;
   margin-bottom: 8px;
 }
 
@@ -281,6 +282,16 @@ button {
   border-bottom: 2px dashed var(--ink);
 }
 
+/* 목록 복사 버튼 (채우기 버튼 위, 테두리만 있는 버튼) */
+.copy-button {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 12px;
+  font-size: 15px;
+  border: 2px solid var(--ink);
+  background: none;
+}
+
 .empty {
   text-align: center;
   color: var(--faded);
@@ -424,4 +435,96 @@ button {
   border: 2px dashed var(--ink);
   background: none;
   font-size: 15px;
+}
+
+/* 관리 모드의 최소 수량 − + (수량 버튼보다 작게) */
+.min-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.min-edit button {
+  width: 28px;
+  height: 28px;
+  font-size: 15px;
+  border: 1px solid var(--ink);
+  background: none;
+}
+
+.min-edit button:disabled {
+  opacity: 0.25;
+}
+
+.min-edit .min-number {
+  min-width: 18px;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* 관리 모드의 구역 추가 칸 */
+.location-form {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.location-form input {
+  flex: 1; /* 남는 폭을 입력칸이 다 차지 */
+  min-width: 0;
+  padding: 6px 2px;
+  font-size: 16px; /* 아이폰 자동 확대 막기 */
+  border: none;
+  border-bottom: 1px solid var(--ink);
+  background: none;
+}
+
+.location-form button {
+  padding: 6px 10px;
+  font-size: 13px;
+  border: 1px solid var(--ink);
+  background: none;
+  white-space: nowrap;
+}
+
+/* ----- 구역 관리 ----- */
+.location-manager {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px dashed var(--ink);
+}
+
+.location-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.location-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px dotted var(--faded);
+}
+
+.location-list li:last-child {
+  border-bottom: none;
+}
+
+.location-list small {
+  color: var(--faded);
+}
+
+/* 물건 카드의 구역 선택 */
+.location-select {
+  padding: 2px 4px;
+  font-size: 16px; /* 아이폰 자동 확대 막기 */
+  border: none;
+  border-bottom: 1px solid var(--ink);
+  border-radius: 0;
+  background: none;
 }

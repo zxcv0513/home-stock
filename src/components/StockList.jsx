@@ -1,9 +1,6 @@
 import { useState } from 'react'
 import ItemCard from './ItemCard.jsx'
-import { locations } from '../data.js'
-
-// 위치 필터 버튼 목록: 맨 앞에 '전체'를 붙이기
-const filters = [{ value: 'all', label: '전체' }, ...locations]
+import LocationManager from './LocationManager.jsx'
 
 function StockList({
   items,
@@ -12,6 +9,12 @@ function StockList({
   onDelete,
   onRename,
   onToggleConsumable,
+  onChangeMinQuantity,
+  onChangeLocation,
+  locations,
+  onAddLocation,
+  onRenameLocation,
+  onDeleteLocation,
 }) {
   // 지금 선택된 위치 (처음엔 '전체')
   const [selected, setSelected] = useState('all')
@@ -19,11 +22,23 @@ function StockList({
   const [manageMode, setManageMode] = useState(false)
   // 이름 고치는 중인 물건의 id (없으면 null)
   const [renamingId, setRenamingId] = useState(null)
+  // 관리 모드에서 구역 관리 칸을 열었는지
+  const [showLocations, setShowLocations] = useState(false)
 
-  // 관리 ↔ 완료 바꾸기. 바꿀 때마다 이름 고치던 칸은 닫기
+  // 위치 필터 버튼 목록: 맨 앞에 '전체'를 붙이기
+  const filters = [{ value: 'all', label: '전체' }, ...locations]
+
+  // 관리 ↔ 완료 바꾸기. 바꿀 때마다 이름 고치던 칸, 구역 관리 칸은 닫기
   function toggleManageMode() {
     setManageMode(!manageMode)
     setRenamingId(null)
+    setShowLocations(false)
+  }
+
+  // 구역 삭제. 지금 보고 있던 구역이 지워지면 '전체'로 돌아가기
+  function handleDeleteLocation(value) {
+    onDeleteLocation(value)
+    if (selected === value) setSelected('all')
   }
 
   // '전체'면 모두, 아니면 선택한 위치의 물건만 남기기
@@ -32,12 +47,27 @@ function StockList({
 
   return (
     <div>
-      {/* 관리 버튼: 누를 때마다 켜고 끄기 */}
+      {/* 관리 버튼: 누를 때마다 켜고 끄기. 관리 모드에서는 구역 관리 버튼도 */}
       <div className="list-header">
+        {manageMode && (
+          <button className="manage-button" onClick={() => setShowLocations(!showLocations)}>
+            {showLocations ? '구역 관리 닫기' : '구역 관리'}
+          </button>
+        )}
         <button className="manage-button" onClick={toggleManageMode}>
           {manageMode ? '완료' : '관리'}
         </button>
       </div>
+
+      {manageMode && showLocations && (
+        <LocationManager
+          locations={locations}
+          items={items}
+          onAdd={onAddLocation}
+          onRename={onRenameLocation}
+          onDelete={handleDeleteLocation}
+        />
+      )}
 
       <div className="filter">
         {filters.map((loc) => (
@@ -62,12 +92,18 @@ function StockList({
             onDelete={onDelete}
             onRename={onRename}
             onToggleConsumable={onToggleConsumable}
+            onChangeMinQuantity={onChangeMinQuantity}
+            onChangeLocation={onChangeLocation}
+            locations={locations}
             renaming={renamingId === item.id}
             onStartRename={setRenamingId}
             onEndRename={() => setRenamingId(null)}
           />
         ))}
       </ul>
+
+      {/* 이 구역에 물건이 없을 때 (새로 만든 구역 등) */}
+      {filteredItems.length === 0 && <p className="empty">이 구역에는 아직 물건이 없어요</p>}
     </div>
   )
 }

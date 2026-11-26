@@ -4,9 +4,12 @@ import ItemForm from './components/ItemForm.jsx'
 import TabBar from './components/TabBar.jsx'
 import ShoppingList from './components/ShoppingList.jsx'
 import TemplatePicker from './components/TemplatePicker.jsx'
+import { defaultLocations } from './data.js'
 
 // localStorage에 저장할 때 쓰는 이름표
 const STORAGE_KEY = 'home-stock-items'
+const LOCATION_KEY = 'home-stock-all-locations' // 구역 전체 (기본 + 직접 추가)
+const OLD_LOCATION_KEY = 'home-stock-locations' // 예전 방식: 직접 추가한 구역만 저장
 
 // 영수증에 찍을 오늘 날짜 (앱을 열 때 한 번만 계산)
 const today = new Date().toLocaleDateString('ko-KR')
@@ -33,6 +36,51 @@ function App() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
   }, [items])
+
+  // 구역 목록 (이름 변경·삭제가 되도록 기본 구역까지 전부 저장)
+  const [locations, setLocations] = useState(() => {
+    const saved = localStorage.getItem(LOCATION_KEY)
+    if (saved) return JSON.parse(saved)
+    // 처음이면 기본 구역으로 시작 (예전 방식으로 추가해둔 구역이 있으면 뒤에 붙이기)
+    const oldCustom = localStorage.getItem(OLD_LOCATION_KEY)
+    return [...defaultLocations, ...(oldCustom ? JSON.parse(oldCustom) : [])]
+  })
+
+  // 구역 목록이 바뀔 때마다 저장
+  useEffect(() => {
+    localStorage.setItem(LOCATION_KEY, JSON.stringify(locations))
+  }, [locations])
+
+  // 이름이 비었거나, (자기 자신 말고) 같은 이름의 구역이 이미 있으면 true
+  function isBadLocationName(label, exceptValue) {
+    return label === '' || locations.some((loc) => loc.label === label && loc.value !== exceptValue)
+  }
+
+  // 새 구역 추가. 성공하면 true, 이름이 잘못됐으면 false
+  function addLocation(label) {
+    if (isBadLocationName(label)) return false
+    // value는 데이터에 저장되는 이름표라 겹치지 않게 시간으로 만들기
+    setLocations([...locations, { value: 'custom-' + Date.now(), label }])
+    return true
+  }
+
+  // 구역 이름 바꾸기 (물건에는 value가 저장돼 있어서 물건은 안 고쳐도 됨)
+  function renameLocation(value, label) {
+    if (isBadLocationName(label, value)) return false
+    setLocations(locations.map((loc) => (loc.value === value ? { ...loc, label } : loc)))
+    return true
+  }
+
+  // 구역 삭제 (물건이 남아 있는지는 LocationManager에서 미리 확인함)
+  function deleteLocation(value) {
+    setLocations(locations.filter((loc) => loc.value !== value))
+  }
+
+  // id가 같은 물건을 다른 구역으로 옮기기
+  function changeLocation(id, location) {
+    const newItems = items.map((item) => (item.id === id ? { ...item, location } : item))
+    setItems(newItems)
+  }
 
   // id가 같은 물건의 수량을 amount만큼 바꾸기 (+1 또는 -1)
   function changeQuantity(id, amount) {
@@ -62,6 +110,14 @@ function App() {
   function toggleConsumable(id) {
     const newItems = items.map((item) =>
       item.id === id ? { ...item, consumable: !item.consumable } : item,
+    )
+    setItems(newItems)
+  }
+
+  // id가 같은 물건의 최소 수량을 amount만큼 바꾸기 (+1 또는 -1, 0 밑으로는 안 내려감)
+  function changeMinQuantity(id, amount) {
+    const newItems = items.map((item) =>
+      item.id === id ? { ...item, minQuantity: Math.max(0, item.minQuantity + amount) } : item,
     )
     setItems(newItems)
   }
@@ -111,7 +167,7 @@ function App() {
       {/* 선택된 탭의 화면만 보여주기 */}
       {/* 물건이 하나도 없으면(첫 실행) 재고 대신 템플릿 고르기 */}
       {tab === 'stock' && items.length === 0 && (
-        <TemplatePicker existingNames={[]} onPick={addTemplateItems} />
+        <TemplatePicker existingNames={[]} locations={locations} onPick={addTemplateItems} />
       )}
       {tab === 'stock' && items.length > 0 && (
         <StockList
@@ -121,12 +177,19 @@ function App() {
           onDelete={deleteItem}
           onRename={renameItem}
           onToggleConsumable={toggleConsumable}
+          onChangeMinQuantity={changeMinQuantity}
+          onChangeLocation={changeLocation}
+          locations={locations}
+          onAddLocation={addLocation}
+          onRenameLocation={renameLocation}
+          onDeleteLocation={deleteLocation}
         />
       )}
       {tab === 'shopping' && <ShoppingList items={items} onRestock={restock} />}
       {tab === 'add' && showTemplate && (
         <TemplatePicker
           existingNames={items.map((item) => item.name)}
+          locations={locations}
           onPick={addTemplateItems}
           onCancel={() => setShowTemplate(false)}
         />
@@ -136,7 +199,7 @@ function App() {
           <button className="template-open-button" onClick={() => setShowTemplate(true)}>
             📋 필수템 템플릿에서 고르기
           </button>
-          <ItemForm onAdd={addItem} />
+          <ItemForm onAdd={addItem} locations={locations} />
         </>
       )}
 

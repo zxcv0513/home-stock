@@ -1,10 +1,11 @@
 import { useState } from 'react'
 
 // 새 물건을 추가하는 폼
-function ItemForm({ onAdd }) {
+function ItemForm({ onAdd, locations }) {
   // 입력칸마다 state 하나씩 (처음 값 = 기본값)
   const [name, setName] = useState('')
-  const [location, setLocation] = useState('fridge')
+  // 위치 기본값은 첫 번째 구역 ('fridge'를 지웠을 수도 있어서)
+  const [location, setLocation] = useState(locations[0].value)
   const [quantity, setQuantity] = useState(1)
   const [minQuantity, setMinQuantity] = useState(1)
   const [expiry, setExpiry] = useState('')
@@ -48,10 +49,12 @@ function ItemForm({ onAdd }) {
       <label>
         위치
         <select value={location} onChange={(e) => setLocation(e.target.value)}>
-          <option value="fridge">냉장고</option>
-          <option value="bath">욕실</option>
-          <option value="kitchen">주방</option>
-          <option value="living">생활용품</option>
+          {/* 기본 구역 + 직접 추가한 구역 */}
+          {locations.map((loc) => (
+            <option key={loc.value} value={loc.value}>
+              {loc.label}
+            </option>
+          ))}
         </select>
       </label>
 

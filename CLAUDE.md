@@ -19,18 +19,19 @@
 
 ## 데이터 모양
 { id: Date.now(), name: '우유', location: 'fridge', quantity: 1, minQuantity: 1, expiry: '2026-11-29', consumable: true }
-location: fridge / bath / kitchen / living, expiry는 없으면 ''
+location: 구역의 value. 구역 목록은 localStorage 'home-stock-all-locations'에 [{ value, label }]로 저장 (기본 fridge / bath / kitchen / living으로 시작, 추가·이름 변경·삭제 가능, 새 구역 value는 'custom-숫자'), expiry는 없으면 ''
 consumable: 소모품이면 true (수량이 1이면 '(사용 중)' 표시)
 
 ## 컴포넌트 구조
 App (items 배열 관리 + localStorage)
-├─ StockList (재고 탭, 위치 필터)
+├─ StockList (재고 탭, 위치 필터, 관리 모드)
+│  ├─ LocationManager (구역 추가·이름 변경·삭제)
 │  └─ ItemCard (물건 하나)
 ├─ ShoppingList (장보기 탭)
 ├─ ItemForm (추가 탭)
 ├─ TemplatePicker (필수템 템플릿 고르기: 첫 실행 시 재고 탭, 또는 추가 탭에서 열기)
 └─ TabBar (아래 탭)
-data.js: 위치 목록(locations), 필수템 템플릿(templateItems)
+data.js: 기본 구역(defaultLocations), 필수템 템플릿(templateItems)
 
 ## 만드는 순서
 1. Vite 프로젝트 만들기 + 가짜 데이터 배열로 재고 목록 화면 그리기
@@ -41,6 +42,7 @@ data.js: 위치 목록(locations), 필수템 템플릿(templateItems)
 6. 유통기한 D-day
 7. 디자인 (레트로 영수증 콘셉트) + 배포
 8. 기기 간 동기화: 로그인해서 노트북/폰 어디서든 같은 데이터 보기 (Supabase 또는 Firebase 사용 예정. 이 단계에서만 "백엔드 없음 / 외부 라이브러리 최소" 규칙의 예외)
+9. 영수증 인식: 장보기 탭에서 영수증을 찍으면 AI(예: Claude)가 산 물건을 읽고 내 재고와 짝지어 보여줌 → 체크한 것만 재고에 넣기. AI 키는 화면 코드에 넣지 않고 서버(Cloudflare Pages Functions)에 숨김. 8단계와 함께 또는 그다음에 진행 (이 단계도 "백엔드 없음" 규칙의 예외)
 추가로 넣고 싶은 것: 처음 실행할 때 자취 필수템 템플릿 고르기, 장보기 목록 복사하기
 
 ## 작업 방식

@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import { locations, templateItems } from '../data.js'
+import { templateItems } from '../data.js'
 
 // 자취 필수템 템플릿에서 골라 한 번에 담는 화면
 // existingNames: 이미 가진 물건 이름들 (겹치지 않게 템플릿에서 빼기)
+// locations: 지금 있는 구역들 (삭제된 구역의 템플릿 물건은 빼고, 바뀐 구역 이름으로 보여줌)
 // onCancel: 있으면 '취소' 버튼을 보여줌 (첫 실행 화면에는 없음)
-function TemplatePicker({ existingNames, onPick, onCancel }) {
-  // 아직 안 가진 템플릿 물건만
-  const available = templateItems.filter((t) => !existingNames.includes(t.name))
+function TemplatePicker({ existingNames, locations, onPick, onCancel }) {
+  // 아직 안 가진 물건 중, 구역이 지금도 있는 것만
+  const available = templateItems.filter(
+    (t) => !existingNames.includes(t.name) && locations.some((loc) => loc.value === t.location),
+  )
 
   // 고른 물건 이름들 (처음엔 전부 고른 상태 → 필요 없는 것만 끄면 됨)
   const [selectedNames, setSelectedNames] = useState(available.map((t) => t.name))

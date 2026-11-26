@@ -4,6 +4,8 @@ import { useState } from 'react'
 function ShoppingList({ items, onRestock }) {
   // 체크한 물건들의 id 목록
   const [checkedIds, setCheckedIds] = useState([])
+  // 방금 복사했는지 (버튼 글자를 잠깐 '복사됐어요'로 바꾸려고)
+  const [copied, setCopied] = useState(false)
 
   // 사야 하는 물건만 고르기
   const needItems = items.filter((item) => item.quantity < item.minQuantity)
@@ -21,6 +23,22 @@ function ShoppingList({ items, onRestock }) {
   function handleRestock() {
     onRestock(checkedIds)
     setCheckedIds([])
+  }
+
+  // 장보기 목록을 글자로 만들어서 클립보드에 복사
+  function handleCopy() {
+    // 예: "[장보기 목록]\n- 우유\n- 샴푸"
+    const lines = needItems.map((item) => `- ${item.name}`)
+    const text = ['[장보기 목록]', ...lines].join('\n')
+
+    // 복사는 시간이 조금 걸리는 일이라, 끝나면(then) / 실패하면(catch) 할 일을 정해둠
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        setCopied(true)
+        setTimeout(() => setCopied(false), 2000) // 2초 뒤 원래 글자로
+      })
+      .catch(() => alert('복사에 실패했어요'))
   }
 
   if (needItems.length === 0) {
@@ -54,6 +72,10 @@ function ShoppingList({ items, onRestock }) {
         <span>TOTAL</span>
         <span>{needItems.length}개</span>
       </p>
+
+      <button className="copy-button" onClick={handleCopy}>
+        {copied ? '복사됐어요 ✓' : '📋 목록 복사하기'}
+      </button>
 
       {/* 체크한 게 하나도 없으면 버튼 끄기 */}
       <button className="submit-button" onClick={handleRestock} disabled={checkedIds.length === 0}>

@@ -1,7 +1,8 @@
 // 여러 컴포넌트가 같이 쓰는 데이터를 모아둔 파일
 
-// 위치 목록 (value는 데이터에 저장되는 값, label은 화면에 보이는 글자)
-export const locations = [
+// 기본 구역 목록 (처음 실행할 때 이걸로 시작, 이후엔 사용자가 바꿀 수 있음)
+// value는 데이터에 저장되는 값, label은 화면에 보이는 글자
+export const defaultLocations = [
   { value: 'fridge', label: '냉장고' },
   { value: 'bath', label: '욕실' },
   { value: 'kitchen', label: '주방' },
