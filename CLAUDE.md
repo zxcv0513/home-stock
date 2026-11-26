@@ -30,6 +30,7 @@ App (items 배열 관리 + localStorage)
 ├─ ShoppingList (장보기 탭)
 ├─ ItemForm (추가 탭)
 ├─ TemplatePicker (필수템 템플릿 고르기: 첫 실행 시 재고 탭, 또는 추가 탭에서 열기)
+├─ SideMenu (헤더 오른쪽 위 햄버거 버튼 → 옆에서 나오는 메뉴 패널, 항목은 App의 menuItems 배열)
 └─ TabBar (아래 탭)
 data.js: 기본 구역(defaultLocations), 필수템 템플릿(templateItems)
 

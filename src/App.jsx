@@ -4,6 +4,7 @@ import ItemForm from './components/ItemForm.jsx'
 import TabBar from './components/TabBar.jsx'
 import ShoppingList from './components/ShoppingList.jsx'
 import TemplatePicker from './components/TemplatePicker.jsx'
+import SideMenu from './components/SideMenu.jsx'
 import { defaultLocations } from './data.js'
 
 // localStorage에 저장할 때 쓰는 이름표
@@ -155,10 +156,33 @@ function App() {
     setTab('stock')
   }
 
+  // 추가 탭의 템플릿 고르기 화면으로 바로 가기
+  function openTemplate() {
+    setTab('add')
+    setShowTemplate(true)
+  }
+
+  // 모든 물건과 구역을 지우고 처음 상태로 (물건이 0개라 템플릿 고르기 화면이 뜸)
+  function resetAll() {
+    if (!confirm('모든 물건과 구역을 지우고 처음 상태로 돌아갈까요? 되돌릴 수 없어요.')) return
+    setItems([])
+    setLocations(defaultLocations)
+    setShowTemplate(false)
+    setTab('stock')
+  }
+
+  // 옆 메뉴 항목 (새 기능은 여기에 한 줄씩 추가하면 됨)
+  const menuItems = [
+    { label: '로그인 (준비 중)', onClick: () => {}, disabled: true },
+    { label: '필수템 템플릿에서 고르기', onClick: openTemplate },
+    { label: '데이터 초기화', onClick: resetAll },
+  ]
+
   return (
     <div className="app">
       {/* 영수증 맨 위 머리말 */}
       <header className="receipt-header">
+        <SideMenu menuItems={menuItems} />
         <h1>HOME-STOCK</h1>
         <p>*** 우리 집 재고 영수증 ***</p>
         <p>{today}</p>

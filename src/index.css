@@ -47,6 +47,7 @@ button {
 
 /* ----- 머리말 ----- */
 .receipt-header {
+  position: relative; /* 메뉴 버튼을 이 안에서 오른쪽 위에 붙이려고 */
   text-align: center;
   padding-bottom: 12px;
   margin-bottom: 16px;
@@ -527,4 +528,103 @@ button {
   border-bottom: 1px solid var(--ink);
   border-radius: 0;
   background: none;
+}
+
+/* ----- 햄버거 버튼 + 옆 메뉴 패널 ----- */
+/* 햄버거 버튼: 헤더 오른쪽 위 */
+.menu-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 36px;
+  height: 36px;
+  font-size: 20px;
+  border: 2px solid var(--ink);
+  background: none;
+}
+
+/* 패널 뒤 어두운 판 (누르면 닫힘). 평소엔 투명하고 안 눌리게 */
+.menu-backdrop {
+  position: fixed;
+  inset: 0; /* 위·아래·왼쪽·오른쪽 모두 0 = 화면 전체 */
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none; /* 안 보일 땐 클릭도 통과 */
+  transition: opacity 0.25s;
+}
+
+.menu-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 옆 메뉴 패널: 평소엔 화면 오른쪽 밖에 숨어 있음 */
+.side-menu {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 21; /* 어두운 판보다 위에 */
+  width: 260px;
+  max-width: 80vw;
+  padding: 20px;
+  background: var(--paper);
+  border-left: 2px solid var(--ink);
+  text-align: left;
+  transform: translateX(100%); /* 자기 폭만큼 오른쪽으로 = 화면 밖 */
+  transition: transform 0.25s; /* 0.25초 동안 스르륵 */
+}
+
+/* 열리면 제자리로 */
+.side-menu.open {
+  transform: translateX(0);
+}
+
+.side-menu-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  margin-bottom: 8px;
+  border-bottom: 2px dashed var(--ink);
+}
+
+.side-menu-header h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: 3px;
+}
+
+.side-menu-header button {
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  border: 1px solid var(--ink);
+  background: none;
+}
+
+.side-menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.side-menu li button {
+  width: 100%;
+  padding: 14px 4px;
+  border: none;
+  border-bottom: 1px dashed var(--faded);
+  background: none;
+  text-align: left;
+  font-size: 15px;
+}
+
+.side-menu li button:active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.side-menu li button:disabled {
+  color: var(--faded);
 }
