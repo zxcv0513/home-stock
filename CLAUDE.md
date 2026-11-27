@@ -30,9 +30,13 @@ App (items 배열 관리 + localStorage)
 ├─ ShoppingList (장보기 탭)
 ├─ ItemForm (추가 탭)
 ├─ TemplatePicker (필수템 템플릿 고르기: 첫 실행 시 재고 탭, 또는 추가 탭에서 열기)
+├─ HouseSetup (로그인했는데 집이 없을 때: 새 집 만들기)
 ├─ SideMenu (헤더 오른쪽 위 햄버거 버튼 → 옆에서 나오는 메뉴 패널, 항목은 App의 menuItems 배열)
 └─ TabBar (아래 탭)
 data.js: 기본 구역(defaultLocations), 필수템 템플릿(templateItems)
+firebase.js: Firebase 연결(auth, googleProvider, db) / house.js: Firestore와 집 데이터 주고받기
+Firestore: houses/{집 코드} = { items, locations, members: [uid] }, users/{uid} = { houseId }
+로그인 안 했으면 localStorage에만 저장. 보안 규칙은 firestore.rules (콘솔에 붙여넣어 게시)
 
 ## 만드는 순서
 1. Vite 프로젝트 만들기 + 가짜 데이터 배열로 재고 목록 화면 그리기
@@ -42,7 +46,7 @@ data.js: 기본 구역(defaultLocations), 필수템 템플릿(templateItems)
 5. 장보기 목록
 6. 유통기한 D-day
 7. 디자인 (레트로 영수증 콘셉트) + 배포
-8. 기기 간 동기화: 로그인해서 노트북/폰 어디서든 같은 데이터 보기 (Supabase 또는 Firebase 사용 예정. 이 단계에서만 "백엔드 없음 / 외부 라이브러리 최소" 규칙의 예외)
+8. 기기 간 동기화: 로그인해서 노트북/폰 어디서든 같은 데이터 보기 (Firebase 사용: Google 로그인 + Firestore의 '집' 문서(houses/{집 코드}, members에 사용자 id 목록) 하나에 items·locations 저장. 8-1 로그인, 8-2 데이터 동기화로 나눠 진행. 이 단계에서만 "백엔드 없음 / 외부 라이브러리 최소" 규칙의 예외)
 9. 영수증 인식: 장보기 탭에서 영수증을 찍으면 AI(예: Claude)가 산 물건을 읽고 내 재고와 짝지어 보여줌 → 체크한 것만 재고에 넣기. AI 키는 화면 코드에 넣지 않고 서버(Cloudflare Pages Functions)에 숨김. 8단계와 함께 또는 그다음에 진행 (이 단계도 "백엔드 없음" 규칙의 예외)
 추가로 넣고 싶은 것: 처음 실행할 때 자취 필수템 템플릿 고르기, 장보기 목록 복사하기
 

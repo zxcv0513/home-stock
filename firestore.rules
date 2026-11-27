@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// home-stock 보안 규칙
+// Firebase 콘솔 → Firestore Database → 규칙 탭에 이 내용을 붙여넣고 '게시'
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // users/{사용자 id}: 내 문서(내가 어느 집 사람인지)는 나만 읽고 쓰기
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // houses/{집 코드}: 집 데이터
+    match /houses/{houseId} {
+      // 만들기: 로그인했고, 멤버가 '나 혼자'일 때만
+      allow create: if request.auth != null
+        && request.resource.data.members == [request.auth.uid];
+
+      // 읽기: 그 집 멤버만
+      allow read: if request.auth != null
+        && request.auth.uid in resource.data.members;
+
+      // 고치기: 그 집 멤버만, 그리고 멤버 목록은 못 바꿈 (재고·구역만 저장)
+      allow update: if request.auth != null
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members;
+    }
+  }
+}

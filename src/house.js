@@ -1,0 +1,43 @@
+// Firestore(온라인 저장소)와 '집' 데이터를 주고받는 함수들
+//
+// 저장 모양
+//   houses/{집 코드}  →  { items, locations, members: [사용자 id, ...] }
+//   users/{사용자 id} →  { houseId: 집 코드 }   ← 나는 어느 집 사람인지
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
+import { db } from './firebase.js'
+
+// 헷갈리는 글자(0과 O, 1과 I)는 빼고 6자리 무작위 코드 만들기
+function makeHouseCode() {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  let code = ''
+  for (let i = 0; i < 6; i++) {
+    code += letters[Math.floor(Math.random() * letters.length)]
+  }
+  return code
+}
+
+// 내가 속한 집 불러오기. 아직 집이 없으면 null
+// async 함수: 안에서 await로 '서버 답이 올 때까지 기다리기'를 할 수 있음
+export async function loadMyHouse(uid) {
+  const userSnap = await getDoc(doc(db, 'users', uid))
+  if (!userSnap.exists()) return null
+
+  const houseId = userSnap.data().houseId
+  const houseSnap = await getDoc(doc(db, 'houses', houseId))
+  if (!houseSnap.exists()) return null
+
+  return { houseId, items: houseSnap.data().items, locations: houseSnap.data().locations }
+}
+
+// 새 집 만들기: 지금 가진 재고를 그대로 올리고, 나를 그 집 멤버로 기록
+export async function createHouse(uid, items, locations) {
+  const houseId = makeHouseCode()
+  await setDoc(doc(db, 'houses', houseId), { items, locations, members: [uid] })
+  await setDoc(doc(db, 'users', uid), { houseId })
+  return houseId
+}
+
+// 집의 재고·구역 저장하기
+export function saveHouse(houseId, items, locations) {
+  return updateDoc(doc(db, 'houses', houseId), { items, locations })
+}

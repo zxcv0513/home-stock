@@ -5,7 +5,11 @@ import TabBar from './components/TabBar.jsx'
 import ShoppingList from './components/ShoppingList.jsx'
 import TemplatePicker from './components/TemplatePicker.jsx'
 import SideMenu from './components/SideMenu.jsx'
+import HouseSetup from './components/HouseSetup.jsx'
 import { defaultLocations } from './data.js'
+import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
+import { auth, googleProvider } from './firebase.js'
+import { loadMyHouse, createHouse, saveHouse } from './house.js'
 
 // localStorage에 저장할 때 쓰는 이름표
 const STORAGE_KEY = 'home-stock-items'
@@ -24,6 +28,72 @@ function App() {
   })
   // 지금 보고 있는 탭 ('stock' / 'shopping' / 'add')
   const [tab, setTab] = useState('stock')
+  // 로그인한 사용자 (로그인 안 했으면 null)
+  const [user, setUser] = useState(null)
+  // 내가 속한 집 코드 (로그인 안 했거나 집이 없으면 null → 이 기기에만 저장)
+  const [houseId, setHouseId] = useState(null)
+  // 로그인했는데 집이 없는 상태 (집 만들기 화면을 보여줌)
+  const [needHouse, setNeedHouse] = useState(false)
+  // 집 정보를 불러오는 중
+  const [loading, setLoading] = useState(false)
+
+  // 로그인 상태가 바뀔 때마다(로그인, 로그아웃, 새로고침 후 자동 로그인) 알려달라고 Firebase에 등록
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser)
+      if (currentUser) {
+        loadHouse(currentUser.uid) // 로그인했으면 내 집 불러오기
+      } else {
+        setHouseId(null) // 로그아웃하면 다시 이 기기에만 저장
+        setNeedHouse(false)
+      }
+    })
+    return unsubscribe // 화면이 사라질 때 등록 해제 (정리)
+  }, [])
+
+  // 내 집 불러오기 (서버 답을 기다려야 해서 async/await)
+  async function loadHouse(uid) {
+    setLoading(true)
+    try {
+      const house = await loadMyHouse(uid) // 답이 올 때까지 여기서 기다림
+      if (house) {
+        setItems(house.items)
+        setLocations(house.locations)
+        setHouseId(house.houseId)
+        setNeedHouse(false)
+      } else {
+        setNeedHouse(true) // 아직 집이 없으면 집 만들기 화면으로
+      }
+    } catch (error) {
+      alert(`집 정보를 불러오지 못했어요 (${error.code})`)
+    }
+    setLoading(false)
+  }
+
+  // 새 집 만들기: 지금 이 기기의 재고로 시작
+  async function handleCreateHouse() {
+    try {
+      const newHouseId = await createHouse(user.uid, items, locations)
+      setHouseId(newHouseId)
+      setNeedHouse(false)
+    } catch (error) {
+      alert(`집을 만들지 못했어요 (${error.code})`)
+    }
+  }
+
+  // Google 로그인 창 띄우기 (시간이 걸리는 일이라 then/catch)
+  function login() {
+    signInWithPopup(auth, googleProvider).catch((error) => {
+      // 사용자가 창을 그냥 닫은 경우는 실패 안내를 안 띄움
+      if (error.code !== 'auth/popup-closed-by-user') {
+        alert(`로그인에 실패했어요 (${error.code})`) // 오류 코드로 원인을 찾을 수 있게
+      }
+    })
+  }
+
+  function logout() {
+    signOut(auth)
+  }
   // 추가 탭에서 템플릿 고르기 화면을 열었는지
   const [showTemplate, setShowTemplate] = useState(false)
 
@@ -51,6 +121,14 @@ function App() {
   useEffect(() => {
     localStorage.setItem(LOCATION_KEY, JSON.stringify(locations))
   }, [locations])
+
+  // 집에 들어가 있으면, 재고나 구역이 바뀔 때마다 온라인에도 저장
+  useEffect(() => {
+    if (!houseId) return
+    saveHouse(houseId, items, locations).catch((error) => {
+      alert(`온라인 저장에 실패했어요 (${error.code})`)
+    })
+  }, [houseId, items, locations])
 
   // 이름이 비었거나, (자기 자신 말고) 같은 이름의 구역이 이미 있으면 true
   function isBadLocationName(label, exceptValue) {
@@ -173,7 +251,10 @@ function App() {
 
   // 옆 메뉴 항목 (새 기능은 여기에 한 줄씩 추가하면 됨)
   const menuItems = [
-    { label: '로그인 (준비 중)', onClick: () => {}, disabled: true },
+    // 로그인했으면 로그아웃, 아니면 로그인
+    user
+      ? { label: `로그아웃 (${user.displayName})`, onClick: logout }
+      : { label: 'Google로 로그인', onClick: login },
     { label: '필수템 템플릿에서 고르기', onClick: openTemplate },
     { label: '데이터 초기화', onClick: resetAll },
   ]
@@ -186,48 +267,59 @@ function App() {
         <h1>HOME-STOCK</h1>
         <p>*** 우리 집 재고 영수증 ***</p>
         <p>{today}</p>
+        {/* 로그인했을 때만 이름 보여주기 */}
+        {user && <p>{user.displayName}님의 영수증</p>}
       </header>
 
-      {/* 선택된 탭의 화면만 보여주기 */}
-      {/* 물건이 하나도 없으면(첫 실행) 재고 대신 템플릿 고르기 */}
-      {tab === 'stock' && items.length === 0 && (
-        <TemplatePicker existingNames={[]} locations={locations} onPick={addTemplateItems} />
+      {/* 로그인 후: 불러오는 중이거나 집이 없으면 그 화면만 보여주기 */}
+      {loading && <p className="empty">불러오는 중...</p>}
+      {!loading && needHouse && (
+        <HouseSetup itemCount={items.length} onCreate={handleCreateHouse} />
       )}
-      {tab === 'stock' && items.length > 0 && (
-        <StockList
-          items={items}
-          onChangeQuantity={changeQuantity}
-          onChangeExpiry={changeExpiry}
-          onDelete={deleteItem}
-          onRename={renameItem}
-          onToggleConsumable={toggleConsumable}
-          onChangeMinQuantity={changeMinQuantity}
-          onChangeLocation={changeLocation}
-          locations={locations}
-          onAddLocation={addLocation}
-          onRenameLocation={renameLocation}
-          onDeleteLocation={deleteLocation}
-        />
-      )}
-      {tab === 'shopping' && <ShoppingList items={items} onRestock={restock} />}
-      {tab === 'add' && showTemplate && (
-        <TemplatePicker
-          existingNames={items.map((item) => item.name)}
-          locations={locations}
-          onPick={addTemplateItems}
-          onCancel={() => setShowTemplate(false)}
-        />
-      )}
-      {tab === 'add' && !showTemplate && (
+      {!loading && !needHouse && (
         <>
-          <button className="template-open-button" onClick={() => setShowTemplate(true)}>
-            📋 필수템 템플릿에서 고르기
-          </button>
-          <ItemForm onAdd={addItem} locations={locations} />
+          {/* 선택된 탭의 화면만 보여주기 */}
+          {/* 물건이 하나도 없으면(첫 실행) 재고 대신 템플릿 고르기 */}
+          {tab === 'stock' && items.length === 0 && (
+            <TemplatePicker existingNames={[]} locations={locations} onPick={addTemplateItems} />
+          )}
+          {tab === 'stock' && items.length > 0 && (
+            <StockList
+              items={items}
+              onChangeQuantity={changeQuantity}
+              onChangeExpiry={changeExpiry}
+              onDelete={deleteItem}
+              onRename={renameItem}
+              onToggleConsumable={toggleConsumable}
+              onChangeMinQuantity={changeMinQuantity}
+              onChangeLocation={changeLocation}
+              locations={locations}
+              onAddLocation={addLocation}
+              onRenameLocation={renameLocation}
+              onDeleteLocation={deleteLocation}
+            />
+          )}
+          {tab === 'shopping' && <ShoppingList items={items} onRestock={restock} />}
+          {tab === 'add' && showTemplate && (
+            <TemplatePicker
+              existingNames={items.map((item) => item.name)}
+              locations={locations}
+              onPick={addTemplateItems}
+              onCancel={() => setShowTemplate(false)}
+            />
+          )}
+          {tab === 'add' && !showTemplate && (
+            <>
+              <button className="template-open-button" onClick={() => setShowTemplate(true)}>
+                📋 필수템 템플릿에서 고르기
+              </button>
+              <ItemForm onAdd={addItem} locations={locations} />
+            </>
+          )}
+
+          <TabBar tab={tab} onChangeTab={changeTab} />
         </>
       )}
-
-      <TabBar tab={tab} onChangeTab={changeTab} />
     </div>
   )
 }
