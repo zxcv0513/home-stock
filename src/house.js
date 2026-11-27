@@ -3,7 +3,7 @@
 // 저장 모양
 //   houses/{집 코드}  →  { items, locations, members: [사용자 id, ...] }
 //   users/{사용자 id} →  { houseId: 집 코드 }   ← 나는 어느 집 사람인지
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
+import { doc, getDoc, setDoc, updateDoc, onSnapshot } from 'firebase/firestore'
 import { db } from './firebase.js'
 
 // 헷갈리는 글자(0과 O, 1과 I)는 빼고 6자리 무작위 코드 만들기
@@ -16,17 +16,25 @@ function makeHouseCode() {
   return code
 }
 
-// 내가 속한 집 불러오기. 아직 집이 없으면 null
+// 내가 속한 집 코드 찾기. 아직 집이 없으면 null
 // async 함수: 안에서 await로 '서버 답이 올 때까지 기다리기'를 할 수 있음
-export async function loadMyHouse(uid) {
+export async function findMyHouseId(uid) {
   const userSnap = await getDoc(doc(db, 'users', uid))
   if (!userSnap.exists()) return null
+  return userSnap.data().houseId
+}
 
-  const houseId = userSnap.data().houseId
-  const houseSnap = await getDoc(doc(db, 'houses', houseId))
-  if (!houseSnap.exists()) return null
-
-  return { houseId, items: houseSnap.data().items, locations: houseSnap.data().locations }
+// 집 데이터 '구독'하기: 처음 한 번 + 누가(어느 기기에서든) 바꿀 때마다 onChange를 불러줌
+// 돌려주는 함수를 부르면 구독 해제
+export function listenHouse(houseId, onChange, onError) {
+  return onSnapshot(
+    doc(db, 'houses', houseId),
+    (snap) => {
+      if (!snap.exists()) return
+      onChange({ items: snap.data().items, locations: snap.data().locations })
+    },
+    onError,
+  )
 }
 
 // 새 집 만들기: 지금 가진 재고를 그대로 올리고, 나를 그 집 멤버로 기록

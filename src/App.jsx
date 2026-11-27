@@ -9,7 +9,7 @@ import HouseSetup from './components/HouseSetup.jsx'
 import { defaultLocations } from './data.js'
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
 import { auth, googleProvider } from './firebase.js'
-import { loadMyHouse, createHouse, saveHouse } from './house.js'
+import { findMyHouseId, createHouse, saveHouse, listenHouse } from './house.js'
 
 // localStorage에 저장할 때 쓰는 이름표
 const STORAGE_KEY = 'home-stock-items'
@@ -25,6 +25,14 @@ function App() {
   const [items, setItems] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEY)
     return saved ? JSON.parse(saved) : []
+  })
+  // 구역 목록 (이름 변경·삭제가 되도록 기본 구역까지 전부 저장)
+  const [locations, setLocations] = useState(() => {
+    const saved = localStorage.getItem(LOCATION_KEY)
+    if (saved) return JSON.parse(saved)
+    // 처음이면 기본 구역으로 시작 (예전 방식으로 추가해둔 구역이 있으면 뒤에 붙이기)
+    const oldCustom = localStorage.getItem(OLD_LOCATION_KEY)
+    return [...defaultLocations, ...(oldCustom ? JSON.parse(oldCustom) : [])]
   })
   // 지금 보고 있는 탭 ('stock' / 'shopping' / 'add')
   const [tab, setTab] = useState('stock')
@@ -51,24 +59,49 @@ function App() {
     return unsubscribe // 화면이 사라질 때 등록 해제 (정리)
   }, [])
 
-  // 내 집 불러오기 (서버 답을 기다려야 해서 async/await)
+  // 내 집 코드 찾기 (서버 답을 기다려야 해서 async/await)
+  // 실제 데이터는 아래 '실시간 구독' useEffect가 받아옴
   async function loadHouse(uid) {
     setLoading(true)
     try {
-      const house = await loadMyHouse(uid) // 답이 올 때까지 여기서 기다림
-      if (house) {
-        setItems(house.items)
-        setLocations(house.locations)
-        setHouseId(house.houseId)
+      const myHouseId = await findMyHouseId(uid) // 답이 올 때까지 여기서 기다림
+      if (myHouseId) {
+        setHouseId(myHouseId) // → 구독이 시작되고, 첫 데이터가 오면 loading이 끝남
         setNeedHouse(false)
-      } else {
-        setNeedHouse(true) // 아직 집이 없으면 집 만들기 화면으로
+        return
       }
+      setNeedHouse(true) // 아직 집이 없으면 집 만들기 화면으로
     } catch (error) {
       alert(`집 정보를 불러오지 못했어요 (${error.code})`)
     }
     setLoading(false)
   }
+
+  // 서버에서 마지막으로 받은 데이터 (글자로 바꿔서 기억). 아직 못 받았으면 ''
+  const [serverData, setServerData] = useState('')
+
+  // 집에 들어가면 실시간 구독 시작: 다른 기기에서 바꿔도 바로 화면에 반영됨
+  useEffect(() => {
+    if (!houseId) return
+    const unsubscribe = listenHouse(
+      houseId,
+      (house) => {
+        setItems(house.items)
+        setLocations(house.locations)
+        setServerData(JSON.stringify(house)) // 서버와 같은 상태라고 기억
+        setLoading(false)
+      },
+      (error) => {
+        alert(`실시간 동기화가 끊겼어요 (${error.code})`)
+        setLoading(false)
+      },
+    )
+    // 로그아웃하거나 집이 바뀌면 구독 해제하고, 받은 데이터 기억도 지우기
+    return () => {
+      unsubscribe()
+      setServerData('')
+    }
+  }, [houseId])
 
   // 새 집 만들기: 지금 이 기기의 재고로 시작
   async function handleCreateHouse() {
@@ -108,14 +141,6 @@ function App() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
   }, [items])
 
-  // 구역 목록 (이름 변경·삭제가 되도록 기본 구역까지 전부 저장)
-  const [locations, setLocations] = useState(() => {
-    const saved = localStorage.getItem(LOCATION_KEY)
-    if (saved) return JSON.parse(saved)
-    // 처음이면 기본 구역으로 시작 (예전 방식으로 추가해둔 구역이 있으면 뒤에 붙이기)
-    const oldCustom = localStorage.getItem(OLD_LOCATION_KEY)
-    return [...defaultLocations, ...(oldCustom ? JSON.parse(oldCustom) : [])]
-  })
 
   // 구역 목록이 바뀔 때마다 저장
   useEffect(() => {
@@ -125,10 +150,14 @@ function App() {
   // 집에 들어가 있으면, 재고나 구역이 바뀔 때마다 온라인에도 저장
   useEffect(() => {
     if (!houseId) return
+    // 서버 데이터를 아직 못 받았으면 저장 안 함 (이 기기의 옛날 데이터로 덮어쓰지 않게)
+    if (serverData === '') return
+    // 방금 서버에서 받은 것과 똑같으면 저장 안 함 (받기 → 저장 → 받기... 무한 반복 막기)
+    if (JSON.stringify({ items, locations }) === serverData) return
     saveHouse(houseId, items, locations).catch((error) => {
       alert(`온라인 저장에 실패했어요 (${error.code})`)
     })
-  }, [houseId, items, locations])
+  }, [houseId, items, locations, serverData])
 
   // 이름이 비었거나, (자기 자신 말고) 같은 이름의 구역이 이미 있으면 true
   function isBadLocationName(label, exceptValue) {
