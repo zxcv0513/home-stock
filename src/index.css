@@ -3,7 +3,7 @@
 /* 색과 글꼴을 한 곳에 모아두기 (바꾸고 싶으면 여기만 고치면 됨) */
 :root {
   --paper: #f8f7f3; /* 영수증 종이 */
-  --desk: #d8d0f0; /* 영수증이 놓인 바닥 (연보라) */
+  --desk: #e6e6e6; /* 영수증이 놓인 바닥 (밝은 연그레이) */
   --ink: #555555; /* 잉크(글자): 진한 검정 대신 바랜 회색 */
   --faded: #9a9a9a; /* 흐린 잉크 */
   --line: #b5b5b5; /* 점선 색 */
@@ -21,7 +21,7 @@ body {
   margin: 0;
   font-family: var(--font);
   color: var(--ink);
-  /* 연보라 바닥 */
+  /* 연그레이 바닥 */
   background: var(--desk);
   word-break: keep-all; /* 한글이 단어 중간에서 줄바꿈되지 않게 */
 }
@@ -38,14 +38,14 @@ button {
   cursor: pointer;
 }
 
-/* 영수증 종이 한 장: 연보라 바닥 위에 떠 있는 모양 */
+/* 영수증 종이 한 장: 연그레이 바닥 위에 떠 있는 모양 */
 .app {
   width: calc(100% - 24px); /* 폰에서도 양옆에 바닥이 살짝 보이게 */
   max-width: 440px;
   margin: 24px auto 100px; /* 아래 탭에 가려지지 않게 아래 여백 */
   padding: 28px 24px 24px;
   background: var(--paper);
-  box-shadow: 0 6px 18px rgba(90, 70, 150, 0.18);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
 }
 
 /* 영수증 점선 구분선 (여러 곳에서 같이 씀) */
@@ -442,7 +442,7 @@ button {
   margin: 0 auto;
   background: var(--paper);
   border-top: 1px dashed var(--line);
-  box-shadow: 0 -4px 14px rgba(90, 70, 150, 0.12);
+  box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.07);
 }
 
 .tab-bar button {
