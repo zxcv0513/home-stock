@@ -1,7 +1,8 @@
 // Firestore(온라인 저장소)와 '집' 데이터를 주고받는 함수들
 //
 // 저장 모양
-//   houses/{집 코드}  →  { items, locations, members: [사용자 id, ...] }
+//   houses/{집 코드}  →  { items, locations, extras, members: [사용자 id, ...] }
+//   (extras: 장보기 탭에서 직접 적은 살 것 [{ id, name, location }])
 //   users/{사용자 id} →  { houseId: 집 코드 }   ← 나는 어느 집 사람인지
 import { doc, getDoc, setDoc, updateDoc, onSnapshot } from 'firebase/firestore'
 import { db } from './firebase.js'
@@ -31,21 +32,23 @@ export function listenHouse(houseId, onChange, onError) {
     doc(db, 'houses', houseId),
     (snap) => {
       if (!snap.exists()) return
-      onChange({ items: snap.data().items, locations: snap.data().locations })
+      const data = snap.data()
+      // extras는 나중에 생긴 칸이라, 예전에 만든 집에는 없을 수 있음 → 없으면 빈 목록
+      onChange({ items: data.items, locations: data.locations, extras: data.extras || [] })
     },
     onError,
   )
 }
 
 // 새 집 만들기: 지금 가진 재고를 그대로 올리고, 나를 그 집 멤버로 기록
-export async function createHouse(uid, items, locations) {
+export async function createHouse(uid, items, locations, extras) {
   const houseId = makeHouseCode()
-  await setDoc(doc(db, 'houses', houseId), { items, locations, members: [uid] })
+  await setDoc(doc(db, 'houses', houseId), { items, locations, extras, members: [uid] })
   await setDoc(doc(db, 'users', uid), { houseId })
   return houseId
 }
 
-// 집의 재고·구역 저장하기
-export function saveHouse(houseId, items, locations) {
-  return updateDoc(doc(db, 'houses', houseId), { items, locations })
+// 집의 재고·구역·직접 적은 살 것 저장하기
+export function saveHouse(houseId, items, locations, extras) {
+  return updateDoc(doc(db, 'houses', houseId), { items, locations, extras })
 }

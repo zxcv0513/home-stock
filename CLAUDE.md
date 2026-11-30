@@ -15,6 +15,7 @@
 ## 화면 (폰에서 쓰기 좋게, 아래 탭 3개)
 1. 재고: 위치별로 보기(전체/냉장고/욕실/주방/생활용품), 물건마다 − + 버튼, 유통기한 있으면 D-day 표시
 2. 장보기: quantity가 minQuantity보다 적은 물건이 자동으로 모이는 목록, 사 온 건 체크하면 수량을 minQuantity만큼 채우기
+   + 재고에 없는 살 것을 직접 적기 (extras: [{ id, name, location }], localStorage 'home-stock-extras', 사 온 걸 체크하면 그 구역의 재고로 들어감: 수량 1·최소 1, 같은 이름이 있으면 수량 +1)
 3. 추가: 이름, 위치, 수량, 최소 수량(사용 중인 것 포함), 유통기한(선택), 소모품 체크박스(기본 체크)
 
 ## 데이터 모양
@@ -35,7 +36,7 @@ App (items 배열 관리 + localStorage)
 └─ TabBar (아래 탭)
 data.js: 기본 구역(defaultLocations), 필수템 템플릿(templateItems)
 firebase.js: Firebase 연결(auth, googleProvider, db) / house.js: Firestore와 집 데이터 주고받기
-Firestore: houses/{집 코드} = { items, locations, members: [uid] }, users/{uid} = { houseId }
+Firestore: houses/{집 코드} = { items, locations, extras, members: [uid] }, users/{uid} = { houseId }
 로그인 안 했으면 localStorage에만 저장. 보안 규칙은 firestore.rules (콘솔에 붙여넣어 게시)
 
 ## 만드는 순서

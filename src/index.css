@@ -349,6 +349,17 @@ button {
   color: var(--faded);
 }
 
+/* 직접 적은 살 것의 지우기 ✕ 버튼 */
+.extra-delete {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--faded);
+}
+
 /* 영수증 합계 줄: 위아래 두 줄 */
 .total {
   display: flex;

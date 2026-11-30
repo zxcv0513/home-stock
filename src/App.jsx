@@ -15,6 +15,7 @@ import { findMyHouseId, createHouse, saveHouse, listenHouse } from './house.js'
 const STORAGE_KEY = 'home-stock-items'
 const LOCATION_KEY = 'home-stock-all-locations' // 구역 전체 (기본 + 직접 추가)
 const OLD_LOCATION_KEY = 'home-stock-locations' // 예전 방식: 직접 추가한 구역만 저장
+const EXTRAS_KEY = 'home-stock-extras' // 장보기 탭에서 직접 적은 살 것
 
 // 영수증에 찍을 오늘 날짜 (앱을 열 때 한 번만 계산)
 // 예: '2026-11-30' (스웨덴식 날짜가 이 모양이라 빌려 씀)
@@ -34,6 +35,11 @@ function App() {
     // 처음이면 기본 구역으로 시작 (예전 방식으로 추가해둔 구역이 있으면 뒤에 붙이기)
     const oldCustom = localStorage.getItem(OLD_LOCATION_KEY)
     return [...defaultLocations, ...(oldCustom ? JSON.parse(oldCustom) : [])]
+  })
+  // 장보기 탭에서 직접 적은 살 것 [{ id, name }] (재고와 상관없는 메모)
+  const [extras, setExtras] = useState(() => {
+    const saved = localStorage.getItem(EXTRAS_KEY)
+    return saved ? JSON.parse(saved) : []
   })
   // 지금 보고 있는 탭 ('stock' / 'shopping' / 'add')
   const [tab, setTab] = useState('stock')
@@ -89,6 +95,7 @@ function App() {
       (house) => {
         setItems(house.items)
         setLocations(house.locations)
+        setExtras(house.extras)
         setServerData(JSON.stringify(house)) // 서버와 같은 상태라고 기억
         setLoading(false)
       },
@@ -107,7 +114,7 @@ function App() {
   // 새 집 만들기: 지금 이 기기의 재고로 시작
   async function handleCreateHouse() {
     try {
-      const newHouseId = await createHouse(user.uid, items, locations)
+      const newHouseId = await createHouse(user.uid, items, locations, extras)
       setHouseId(newHouseId)
       setNeedHouse(false)
     } catch (error) {
@@ -148,17 +155,23 @@ function App() {
     localStorage.setItem(LOCATION_KEY, JSON.stringify(locations))
   }, [locations])
 
-  // 집에 들어가 있으면, 재고나 구역이 바뀔 때마다 온라인에도 저장
+  // 직접 적은 살 것이 바뀔 때마다 저장
+  useEffect(() => {
+    localStorage.setItem(EXTRAS_KEY, JSON.stringify(extras))
+  }, [extras])
+
+  // 집에 들어가 있으면, 재고·구역·살 것이 바뀔 때마다 온라인에도 저장
   useEffect(() => {
     if (!houseId) return
     // 서버 데이터를 아직 못 받았으면 저장 안 함 (이 기기의 옛날 데이터로 덮어쓰지 않게)
     if (serverData === '') return
     // 방금 서버에서 받은 것과 똑같으면 저장 안 함 (받기 → 저장 → 받기... 무한 반복 막기)
-    if (JSON.stringify({ items, locations }) === serverData) return
-    saveHouse(houseId, items, locations).catch((error) => {
+    // (서버에서 받은 것과 순서까지 같아야 비교가 되니 items, locations, extras 순서로)
+    if (JSON.stringify({ items, locations, extras }) === serverData) return
+    saveHouse(houseId, items, locations, extras).catch((error) => {
       alert(`온라인 저장에 실패했어요 (${error.code})`)
     })
-  }, [houseId, items, locations, serverData])
+  }, [houseId, items, locations, extras, serverData])
 
   // 이름이 비었거나, (자기 자신 말고) 같은 이름의 구역이 이미 있으면 true
   function isBadLocationName(label, exceptValue) {
@@ -236,13 +249,51 @@ function App() {
     setItems(items.filter((item) => item.id !== id))
   }
 
-  // 장보기에서 체크한 물건들의 수량을 최소 수량만큼 채우기
-  // (최소 수량보다 적을 때만 장보기 목록에 올라가니까, 최소 수량만큼 채우면 목록에서 빠짐)
+  // 장보기에서 체크한 것들을 재고에 반영하기
+  // - 재고에 있던 물건: 수량을 최소 수량만큼 채우기 (그러면 장보기 목록에서 빠짐)
+  // - 직접 적은 살 것: 재고에 새로 넣기 (같은 이름이 이미 있으면 그 물건 수량 +1)
   function restock(ids) {
-    const newItems = items.map((item) =>
+    let newItems = items.map((item) =>
       ids.includes(item.id) ? { ...item, quantity: item.minQuantity } : item,
     )
+
+    // 체크한 직접 적은 살 것들을 하나씩 재고에 넣기
+    const boughtExtras = extras.filter((extra) => ids.includes(extra.id))
+    boughtExtras.forEach((extra) => {
+      const same = newItems.find((item) => item.name === extra.name)
+      if (same) {
+        newItems = newItems.map((item) =>
+          item.id === same.id ? { ...item, quantity: item.quantity + 1 } : item,
+        )
+      } else {
+        newItems = [
+          ...newItems,
+          {
+            id: extra.id,
+            name: extra.name,
+            location: extra.location || locations[0].value, // 구역이 없던 예전 메모는 첫 구역으로
+            quantity: 1,
+            minQuantity: 1,
+            expiry: '',
+            consumable: true,
+          },
+        ]
+      }
+    })
+
     setItems(newItems)
+    // 재고로 옮겼으니 직접 적은 목록에서는 지우기
+    setExtras(extras.filter((extra) => !ids.includes(extra.id)))
+  }
+
+  // 장보기 목록에 살 것 직접 적기 (사 오면 고른 구역의 재고로 들어감)
+  function addExtra(name, location) {
+    setExtras([...extras, { id: Date.now(), name, location }])
+  }
+
+  // 직접 적은 살 것 지우기 (안 사도 되게 됐을 때)
+  function deleteExtra(id) {
+    setExtras(extras.filter((extra) => extra.id !== id))
   }
 
   // 새 물건을 목록 끝에 붙이고, 재고 탭으로 돌아가기
@@ -275,6 +326,7 @@ function App() {
     if (!confirm('모든 물건과 구역을 지우고 처음 상태로 돌아갈까요? 되돌릴 수 없어요.')) return
     setItems([])
     setLocations(defaultLocations)
+    setExtras([])
     setShowTemplate(false)
     setTab('stock')
   }
@@ -345,7 +397,16 @@ function App() {
               onDeleteLocation={deleteLocation}
             />
           )}
-          {tab === 'shopping' && <ShoppingList items={items} onRestock={restock} />}
+          {tab === 'shopping' && (
+            <ShoppingList
+              items={items}
+              extras={extras}
+              locations={locations}
+              onRestock={restock}
+              onAddExtra={addExtra}
+              onDeleteExtra={deleteExtra}
+            />
+          )}
           {tab === 'add' && showTemplate && (
             <TemplatePicker
               existingNames={items.map((item) => item.name)}
