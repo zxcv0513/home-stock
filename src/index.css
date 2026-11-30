@@ -557,6 +557,13 @@ button {
   font-weight: 700;
 }
 
+/* 집 만들기 화면의 '집 코드로 참여하기' 제목: 위 내용과 점선으로 나누기 */
+.join-title {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px dashed var(--line);
+}
+
 /* 관리 모드의 구역 추가 칸 */
 .location-form {
   display: flex;

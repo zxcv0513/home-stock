@@ -31,12 +31,13 @@ App (items 배열 관리 + localStorage)
 ├─ ShoppingList (장보기 탭)
 ├─ ItemForm (추가 탭)
 ├─ TemplatePicker (필수템 템플릿 고르기: 첫 실행 시 재고 탭, 또는 추가 탭에서 열기)
-├─ HouseSetup (로그인했는데 집이 없을 때: 새 집 만들기)
+├─ HouseSetup (로그인했는데 집이 없을 때: 새 집 만들기 또는 집 코드로 참여하기)
 ├─ SideMenu (헤더 오른쪽 위 햄버거 버튼 → 옆에서 나오는 메뉴 패널, 항목은 App의 menuItems 배열)
 └─ TabBar (아래 탭)
 data.js: 기본 구역(defaultLocations), 필수템 템플릿(templateItems)
 firebase.js: Firebase 연결(auth, googleProvider, db) / house.js: Firestore와 집 데이터 주고받기
 Firestore: houses/{집 코드} = { items, locations, extras, members: [uid] }, users/{uid} = { houseId }
+집 코드로 참여: houses/{코드}의 members에 내 uid 추가(arrayUnion) → 메뉴에서 내 집 코드 복사 / 다른 집에 참여하기
 로그인 안 했으면 localStorage에만 저장. 보안 규칙은 firestore.rules (콘솔에 붙여넣어 게시)
 
 ## 만드는 순서

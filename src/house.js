@@ -4,7 +4,7 @@
 //   houses/{집 코드}  →  { items, locations, extras, members: [사용자 id, ...] }
 //   (extras: 장보기 탭에서 직접 적은 살 것 [{ id, name, location }])
 //   users/{사용자 id} →  { houseId: 집 코드 }   ← 나는 어느 집 사람인지
-import { doc, getDoc, setDoc, updateDoc, onSnapshot } from 'firebase/firestore'
+import { doc, getDoc, setDoc, updateDoc, onSnapshot, arrayUnion } from 'firebase/firestore'
 import { db } from './firebase.js'
 
 // 헷갈리는 글자(0과 O, 1과 I)는 빼고 6자리 무작위 코드 만들기
@@ -46,6 +46,15 @@ export async function createHouse(uid, items, locations, extras) {
   await setDoc(doc(db, 'houses', houseId), { items, locations, extras, members: [uid] })
   await setDoc(doc(db, 'users', uid), { houseId })
   return houseId
+}
+
+// 집 코드로 다른 사람의 집에 참여하기
+// 아직 멤버가 아니라 집 데이터를 읽을 수는 없고, 멤버 목록에 나를 넣는 것만 할 수 있음
+// (없는 집 코드면 Firestore가 거절해서 오류가 남)
+export async function joinHouse(uid, houseId) {
+  // arrayUnion: 목록에 없을 때만 끝에 추가 (이미 있으면 그대로)
+  await updateDoc(doc(db, 'houses', houseId), { members: arrayUnion(uid) })
+  await setDoc(doc(db, 'users', uid), { houseId })
 }
 
 // 집의 재고·구역·직접 적은 살 것 저장하기

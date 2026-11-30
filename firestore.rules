@@ -20,10 +20,18 @@ service cloud.firestore {
       allow read: if request.auth != null
         && request.auth.uid in resource.data.members;
 
-      // 고치기: 그 집 멤버만, 그리고 멤버 목록은 못 바꿈 (재고·구역만 저장)
-      allow update: if request.auth != null
-        && request.auth.uid in resource.data.members
-        && request.resource.data.members == resource.data.members;
+      // 고치기: 두 가지 경우만 허락
+      allow update: if request.auth != null && (
+        // 1) 그 집 멤버가 재고·구역·살 것을 저장 (멤버 목록은 못 바꿈)
+        (request.auth.uid in resource.data.members
+          && request.resource.data.members == resource.data.members)
+        ||
+        // 2) 집 코드로 참여: 멤버가 아닌 사람이 '멤버 목록 끝에 나 한 명 추가'만 할 때
+        //    (재고 같은 다른 칸은 하나도 못 건드림)
+        (!(request.auth.uid in resource.data.members)
+          && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members']))
+      );
     }
   }
 }

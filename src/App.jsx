@@ -9,7 +9,7 @@ import HouseSetup from './components/HouseSetup.jsx'
 import { defaultLocations } from './data.js'
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
 import { auth, googleProvider } from './firebase.js'
-import { findMyHouseId, createHouse, saveHouse, listenHouse } from './house.js'
+import { findMyHouseId, createHouse, joinHouse, saveHouse, listenHouse } from './house.js'
 
 // localStorage에 저장할 때 쓰는 이름표
 const STORAGE_KEY = 'home-stock-items'
@@ -120,6 +120,37 @@ function App() {
     } catch (error) {
       alert(`집을 만들지 못했어요 (${error.code})`)
     }
+  }
+
+  // 집 코드로 다른 사람의 집에 참여하기
+  // 참여하면 이 기기의 재고 대신 그 집의 재고를 보게 됨
+  async function handleJoinHouse(code) {
+    // ' #abc123 ' → 'ABC123' (공백·#을 빼고 대문자로)
+    const houseCode = code.trim().replace('#', '').toUpperCase()
+    if (houseCode === '' || houseCode === houseId) return
+    try {
+      await joinHouse(user.uid, houseCode)
+      setServerData('') // 새 집 데이터를 받기 전에 지금 재고로 덮어쓰지 않게
+      setHouseId(houseCode) // → 실시간 구독이 새 집으로 바뀜
+      setNeedHouse(false)
+      setTab('stock')
+    } catch (error) {
+      alert(`집에 참여하지 못했어요. 집 코드를 확인해 주세요 (${error.code})`)
+    }
+  }
+
+  // 메뉴: 다른 집 코드를 물어보고 참여하기
+  function askJoinHouse() {
+    const code = prompt('참여할 집 코드를 입력해 주세요 (예: ABC123)\n지금 보고 있는 재고 대신 그 집 재고를 보게 돼요.')
+    if (code) handleJoinHouse(code) // 취소하면 null이라 아무것도 안 함
+  }
+
+  // 메뉴: 내 집 코드 복사하기 (같이 쓸 사람에게 보내주려고)
+  function copyHouseCode() {
+    navigator.clipboard
+      .writeText(houseId)
+      .then(() => alert(`집 코드 ${houseId}를 복사했어요. 같이 쓸 사람에게 보내주세요!`))
+      .catch(() => alert('복사에 실패했어요'))
   }
 
   // Google 로그인 창 띄우기 (시간이 걸리는 일이라 then/catch)
@@ -337,9 +368,14 @@ function App() {
     user
       ? { label: `로그아웃 (${user.displayName})`, onClick: logout }
       : { label: 'Google로 로그인', onClick: login },
-    { label: '필수템 템플릿에서 고르기', onClick: openTemplate },
-    { label: '데이터 초기화', onClick: resetAll },
   ]
+  // 집에 들어가 있을 때만: 집 코드 공유, 다른 집 참여
+  if (houseId) {
+    menuItems.push({ label: `내 집 코드 복사 (${houseId})`, onClick: copyHouseCode })
+    menuItems.push({ label: '다른 집에 참여하기', onClick: askJoinHouse })
+  }
+  menuItems.push({ label: '필수템 템플릿에서 고르기', onClick: openTemplate })
+  menuItems.push({ label: '데이터 초기화', onClick: resetAll })
 
   return (
     <div className="app">
@@ -372,7 +408,11 @@ function App() {
       {/* 로그인 후: 불러오는 중이거나 집이 없으면 그 화면만 보여주기 */}
       {loading && <p className="empty">불러오는 중...</p>}
       {!loading && needHouse && (
-        <HouseSetup itemCount={items.length} onCreate={handleCreateHouse} />
+        <HouseSetup
+          itemCount={items.length}
+          onCreate={handleCreateHouse}
+          onJoin={handleJoinHouse}
+        />
       )}
       {!loading && !needHouse && (
         <>
