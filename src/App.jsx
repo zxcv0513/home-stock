@@ -17,7 +17,8 @@ const LOCATION_KEY = 'home-stock-all-locations' // 구역 전체 (기본 + 직�
 const OLD_LOCATION_KEY = 'home-stock-locations' // 예전 방식: 직접 추가한 구역만 저장
 
 // 영수증에 찍을 오늘 날짜 (앱을 열 때 한 번만 계산)
-const today = new Date().toLocaleDateString('ko-KR')
+// 예: '2026-11-30' (스웨덴식 날짜가 이 모양이라 빌려 씀)
+const today = new Date().toLocaleDateString('sv-SE')
 
 function App() {
   // 물건 목록은 App이 들고 있고, 필요한 컴포넌트에 props로 내려줌
@@ -293,12 +294,28 @@ function App() {
       {/* 영수증 맨 위 머리말 */}
       <header className="receipt-header">
         <SideMenu menuItems={menuItems} />
-        <h1>HOME-STOCK</h1>
-        <p>*** 우리 집 재고 영수증 ***</p>
-        <p>{today}</p>
-        {/* 로그인했을 때만 이름 보여주기 */}
-        {user && <p>{user.displayName}님의 영수증</p>}
+        <h1>HOME STOCK</h1>
+        <p>★ 우리 집 재고 영수증 ★</p>
       </header>
+
+      {/* 영수증 정보 줄: 왼쪽 라벨, 오른쪽 값 */}
+      <div className="receipt-info">
+        <p>
+          <span>DATE</span>
+          <span>{today}</span>
+        </p>
+        <p>
+          <span>HOUSE NO.</span>
+          {/* 집이 있으면 집 코드, 없으면 이 기기에만 저장 중 */}
+          <span>{houseId ? `#${houseId}` : 'LOCAL'}</span>
+        </p>
+        {user && (
+          <p>
+            <span>OWNER</span>
+            <span>{user.displayName}</span>
+          </p>
+        )}
+      </div>
 
       {/* 로그인 후: 불러오는 중이거나 집이 없으면 그 화면만 보여주기 */}
       {loading && <p className="empty">불러오는 중...</p>}
@@ -345,6 +362,13 @@ function App() {
               <ItemForm onAdd={addItem} locations={locations} />
             </>
           )}
+
+          {/* 영수증 맨 아래: 인사말 + 바코드 (꾸미기용) */}
+          <footer className="receipt-footer">
+            <p>THANK YOU FOR SHOPPING AT HOME</p>
+            <div className="barcode"></div>
+            <p className="barcode-number">{today.replaceAll('-', ' ')}</p>
+          </footer>
 
           <TabBar tab={tab} onChangeTab={changeTab} />
         </>

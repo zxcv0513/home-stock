@@ -2,13 +2,15 @@
 
 /* 색과 글꼴을 한 곳에 모아두기 (바꾸고 싶으면 여기만 고치면 됨) */
 :root {
-  --paper: #fffdf6; /* 영수증 종이 */
-  --desk: #d9d4c7; /* 영수증이 놓인 바닥 */
-  --ink: #2b2b2b; /* 잉크(글자) */
-  --faded: #8a8578; /* 흐린 잉크 */
+  --paper: #f8f7f3; /* 영수증 종이 */
+  --desk: #d8d0f0; /* 영수증이 놓인 바닥 (연보라) */
+  --ink: #555555; /* 잉크(글자): 진한 검정 대신 바랜 회색 */
+  --faded: #9a9a9a; /* 흐린 잉크 */
+  --line: #b5b5b5; /* 점선 색 */
   --orange: #d9711c;
   --red: #c0392b;
-  --font: 'Nanum Gothic Coding', 'Courier New', monospace;
+  --font: 'Galmuri11', 'Courier New', monospace; /* 한글: 픽셀 글꼴 */
+  --mono: 'Courier Prime', 'Courier New', monospace; /* 영어 라벨: 타자기 글꼴 */
 }
 
 * {
@@ -19,6 +21,7 @@ body {
   margin: 0;
   font-family: var(--font);
   color: var(--ink);
+  /* 연보라 바닥 */
   background: var(--desk);
   word-break: keep-all; /* 한글이 단어 중간에서 줄바꿈되지 않게 */
 }
@@ -35,35 +38,97 @@ button {
   cursor: pointer;
 }
 
-/* 영수증 종이 한 장 */
+/* 영수증 종이 한 장: 연보라 바닥 위에 떠 있는 모양 */
 .app {
-  max-width: 480px;
-  min-height: 100vh;
-  margin: 0 auto;
-  padding: 24px 20px 100px; /* 아래 탭에 가려지지 않게 아래 여백 */
+  width: calc(100% - 24px); /* 폰에서도 양옆에 바닥이 살짝 보이게 */
+  max-width: 440px;
+  margin: 24px auto 100px; /* 아래 탭에 가려지지 않게 아래 여백 */
+  padding: 28px 24px 24px;
   background: var(--paper);
-  box-shadow: 0 0 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 6px 18px rgba(90, 70, 150, 0.18);
+}
+
+/* 영수증 점선 구분선 (여러 곳에서 같이 씀) */
+.receipt-header,
+.receipt-info,
+.column-header {
+  border-bottom: 1px dashed var(--line);
 }
 
 /* ----- 머리말 ----- */
 .receipt-header {
   position: relative; /* 메뉴 버튼을 이 안에서 오른쪽 위에 붙이려고 */
   text-align: center;
-  padding-bottom: 12px;
-  margin-bottom: 16px;
-  border-bottom: 2px dashed var(--ink); /* 영수증 점선 */
+  padding: 8px 0 20px;
 }
 
 .receipt-header h1 {
-  margin: 8px 0 4px;
-  font-size: 26px;
-  letter-spacing: 4px;
+  margin: 0 0 8px;
+  font-family: 'Galmuri11', monospace;
+  font-weight: 700;
+  font-size: 28px;
+  letter-spacing: 3px;
 }
 
 .receipt-header p {
-  margin: 2px 0;
-  font-size: 13px;
+  margin: 0;
+  font-size: 14px;
+}
+
+/* DATE ······ 2026-11-30 처럼 양 끝으로 벌린 정보 줄 */
+.receipt-info {
+  padding: 16px 0;
+  margin-bottom: 16px;
+}
+
+.receipt-info p,
+.column-header {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0;
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 1px;
   color: var(--faded);
+}
+
+/* 표 머리: NO ITEM ······ QTY */
+.column-header {
+  margin: 0;
+  padding-bottom: 8px;
+  font-size: 13px;
+  letter-spacing: 2px;
+  border-bottom: none;
+}
+
+/* ----- 맨 아래: 인사말 + 바코드 ----- */
+.receipt-footer {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--line);
+  text-align: center;
+  font-family: var(--mono);
+  color: var(--faded);
+}
+
+.receipt-footer p {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 3px;
+}
+
+/* 바코드: 굵기가 다른 세로줄을 여러 겹 겹쳐서 진짜처럼 보이게 */
+.barcode {
+  height: 56px;
+  margin: 12px 8px 6px;
+  background:
+    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(90deg, transparent 0 9px, var(--ink) 9px 12px, transparent 12px 17px);
+}
+
+.receipt-footer .barcode-number {
+  letter-spacing: 8px;
 }
 
 /* ----- 위치 필터 ----- */
@@ -109,19 +174,32 @@ button {
   margin: 0;
 }
 
+/* 한 줄: 01  우유 ··········· − 1 +  (영수증처럼 줄 사이 구분선 없이 간격만) */
 .item-card {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  padding: 12px 0;
-  border-bottom: 1px dashed var(--faded);
+  gap: 10px;
+  padding: 10px 0;
+}
+
+/* 순서 번호 01, 02 ... */
+.item-no {
+  align-self: flex-start; /* 유통기한 줄이 있어도 이름 줄 높이에 맞추기 */
+  padding-top: 2px;
+  font-size: 15px;
+  color: var(--faded);
+}
+
+/* 점선 리더: 남는 폭을 다 차지하는 빈 칸에 아래 점선만 */
+.leader {
+  flex: 1;
+  min-width: 16px;
+  border-bottom: 2px dotted var(--line);
 }
 
 .item-name {
   margin: 0;
   font-size: 16px;
-  font-weight: 700;
 }
 
 .in-use {
@@ -176,7 +254,7 @@ button {
   width: 36px;
   height: 36px;
   font-size: 18px;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--ink);
   background: none;
 }
 
@@ -256,7 +334,7 @@ button {
   align-items: center;
   gap: 10px;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 400;
 }
 
 .shopping-item input {
@@ -276,11 +354,13 @@ button {
   display: flex;
   justify-content: space-between;
   margin: 16px 0;
-  padding: 8px 0;
-  font-size: 18px;
+  padding: 16px 0;
+  font-family: var(--mono);
+  font-size: 19px;
   font-weight: 700;
-  border-top: 2px dashed var(--ink);
-  border-bottom: 2px dashed var(--ink);
+  letter-spacing: 1px;
+  border-top: 1px dashed var(--line);
+  border-bottom: 1px dashed var(--line);
 }
 
 /* 목록 복사 버튼 (채우기 버튼 위, 테두리만 있는 버튼) */
@@ -289,7 +369,7 @@ button {
   margin-bottom: 8px;
   padding: 12px;
   font-size: 15px;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--ink);
   background: none;
 }
 
@@ -358,10 +438,11 @@ button {
   left: 0;
   right: 0;
   display: flex;
-  max-width: 480px;
+  max-width: 440px; /* 영수증 종이와 같은 폭 */
   margin: 0 auto;
   background: var(--paper);
-  border-top: 2px solid var(--ink);
+  border-top: 1px dashed var(--line);
+  box-shadow: 0 -4px 14px rgba(90, 70, 150, 0.12);
 }
 
 .tab-bar button {
@@ -398,7 +479,7 @@ button {
   flex-direction: column;
   gap: 10px;
   padding: 12px 0;
-  border-bottom: 1px dashed var(--faded);
+  border-bottom: 1px dashed var(--line);
 }
 
 /* 위치 이름: [ 냉장고 ] 처럼 */
@@ -433,7 +514,7 @@ button {
   width: 100%;
   margin-bottom: 20px;
   padding: 12px;
-  border: 2px dashed var(--ink);
+  border: 1px dashed var(--line);
   background: none;
   font-size: 15px;
 }
@@ -539,7 +620,7 @@ button {
   width: 36px;
   height: 36px;
   font-size: 20px;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--ink);
   background: none;
 }
 
@@ -570,7 +651,7 @@ button {
   max-width: 80vw;
   padding: 20px;
   background: var(--paper);
-  border-left: 2px solid var(--ink);
+  border-left: 1px solid var(--ink);
   text-align: left;
   transform: translateX(100%); /* 자기 폭만큼 오른쪽으로 = 화면 밖 */
   transition: transform 0.25s; /* 0.25초 동안 스르륵 */
@@ -587,7 +668,7 @@ button {
   align-items: center;
   padding-bottom: 12px;
   margin-bottom: 8px;
-  border-bottom: 2px dashed var(--ink);
+  border-bottom: 1px dashed var(--line);
 }
 
 .side-menu-header h2 {
@@ -614,7 +695,7 @@ button {
   width: 100%;
   padding: 14px 4px;
   border: none;
-  border-bottom: 1px dashed var(--faded);
+  border-bottom: 1px dashed var(--line);
   background: none;
   text-align: left;
   font-size: 15px;

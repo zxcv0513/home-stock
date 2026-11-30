@@ -25,6 +25,7 @@ function getDdayClass(daysLeft) {
 
 // 물건 하나를 보여주는 카드
 function ItemCard({
+  no,
   item,
   onChangeQuantity,
   onChangeExpiry,
@@ -71,7 +72,9 @@ function ItemCard({
 
   return (
     <li className="item-card">
-      <div>
+      {/* 순서 번호: 1 → '01' 처럼 두 자리로 */}
+      <span className="item-no">{String(no).padStart(2, '0')}</span>
+      <div className="item-info">
         {/* 이름: 관리 모드에서 고치는 중이면 입력칸, 아니면 그냥 이름 */}
         {renaming ? (
           <div className="name-edit">
@@ -141,6 +144,9 @@ function ItemCard({
           </label>
         )}
       </div>
+
+      {/* 이름과 수량 사이를 잇는 점선 (영수증 느낌) */}
+      <span className="leader"></span>
 
       {/* 관리 모드면 이름 변경·삭제 버튼, 아니면 − + 버튼 */}
       {manageMode ? (

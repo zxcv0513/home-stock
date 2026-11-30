@@ -81,10 +81,20 @@ function StockList({
         ))}
       </div>
 
+      {/* 영수증 표 머리: NO ITEM ······ QTY */}
+      {filteredItems.length > 0 && (
+        <p className="column-header">
+          <span>NO ITEM</span>
+          <span>{manageMode ? 'EDIT' : 'QTY'}</span>
+        </p>
+      )}
+
       <ul className="item-list">
-        {filteredItems.map((item) => (
+        {/* map의 두 번째 값 index: 0, 1, 2... 순서 번호 */}
+        {filteredItems.map((item, index) => (
           <ItemCard
             key={item.id}
+            no={index + 1}
             item={item}
             onChangeQuantity={onChangeQuantity}
             onChangeExpiry={onChangeExpiry}

@@ -59,6 +59,7 @@ function ShoppingList({ items, onRestock }) {
               {/* 체크하면 줄 긋기 */}
               <span className={checkedIds.includes(item.id) ? 'checked' : ''}>{item.name}</span>
             </label>
+            <span className="leader"></span>
             <span className="item-expiry">
               남은 {item.quantity}
               {item.consumable && item.quantity === 1 && ' (사용 중)'} / 최소 {item.minQuantity}
@@ -70,7 +71,7 @@ function ShoppingList({ items, onRestock }) {
       {/* 영수증 합계 줄 */}
       <p className="total">
         <span>TOTAL</span>
-        <span>{needItems.length}개</span>
+        <span>{needItems.length} ITEMS</span>
       </p>
 
       <button className="copy-button" onClick={handleCopy}>
