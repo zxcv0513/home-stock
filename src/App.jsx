@@ -9,7 +9,17 @@ import HouseSetup from './components/HouseSetup.jsx'
 import { defaultLocations } from './data.js'
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
 import { auth, googleProvider } from './firebase.js'
-import { findMyHouseId, createHouse, joinHouse, saveHouse, listenHouse, openInvite } from './house.js'
+import {
+  findMyHouseId,
+  createHouse,
+  joinHouse,
+  saveHouse,
+  listenHouse,
+  openInvite,
+  saveMyName,
+  removeMember,
+  forgetMyHouse,
+} from './house.js'
 
 // localStorage에 저장할 때 쓰는 이름표
 const STORAGE_KEY = 'home-stock-items'
@@ -20,6 +30,11 @@ const EXTRAS_KEY = 'home-stock-extras' // 장보기 탭에서 직접 적은 살 
 // 영수증에 찍을 오늘 날짜 (앱을 열 때 한 번만 계산)
 // 예: '2026-11-30' (스웨덴식 날짜가 이 모양이라 빌려 씀)
 const today = new Date().toLocaleDateString('sv-SE')
+
+// 사용자 이름 (Google 계정에 이름이 없을 수도 있어서)
+function nameOf(user) {
+  return user.displayName || '이름 없음'
+}
 
 function App() {
   // 물건 목록은 App이 들고 있고, 필요한 컴포넌트에 props로 내려줌
@@ -86,35 +101,61 @@ function App() {
 
   // 서버에서 마지막으로 받은 데이터 (글자로 바꿔서 기억). 아직 못 받았으면 ''
   const [serverData, setServerData] = useState('')
+  // 집 멤버 정보: members[0]이 방장, names는 { 사용자 id: 이름 }
+  const [people, setPeople] = useState({ members: [], names: {} })
+
+  // 이 기기에 남은 집 재고를 지우고 '집 없음' 상태로 (로그아웃·내보내졌을 때)
+  // houseId를 같이 비워야 '온라인 저장'이 빈 목록을 서버에 올리지 않음
+  function clearHouseData() {
+    setHouseId(null)
+    setItems([])
+    setLocations(defaultLocations)
+    setExtras([])
+    setTab('stock')
+    // localStorage는 items 등이 바뀌면 저장해주는 useEffect가 알아서 비워줌
+  }
 
   // 집에 들어가면 실시간 구독 시작: 다른 기기에서 바꿔도 바로 화면에 반영됨
   useEffect(() => {
     if (!houseId) return
     const unsubscribe = listenHouse(
       houseId,
-      (house) => {
+      (house, info) => {
         setItems(house.items)
         setLocations(house.locations)
         setExtras(house.extras)
         setServerData(JSON.stringify(house)) // 서버와 같은 상태라고 기억
+        setPeople(info)
         setLoading(false)
+        // 예전에 만든·참여한 집이라 내 이름이 없으면 적어두기 (방장이 누군지 알아볼 수 있게)
+        const me = auth.currentUser
+        if (me && !info.names[me.uid]) saveMyName(houseId, me.uid, nameOf(me)).catch(() => {})
       },
       (error) => {
-        alert(`실시간 동기화가 끊겼어요 (${error.code})`)
         setLoading(false)
+        // 읽기 규칙은 '그 집 멤버인지'만 봄 → 거절당했다 = 내보내져서 멤버가 아님
+        if (error.code === 'permission-denied' && auth.currentUser) {
+          alert('이 집에서 내보내졌어요. 새 집을 만들거나 초대를 받아 참여해 주세요.')
+          forgetMyHouse(auth.currentUser.uid).catch(() => {})
+          clearHouseData()
+          setNeedHouse(true) // 집 만들기·참여 화면으로
+          return
+        }
+        alert(`실시간 동기화가 끊겼어요 (${error.code})`)
       },
     )
     // 로그아웃하거나 집이 바뀌면 구독 해제하고, 받은 데이터 기억도 지우기
     return () => {
       unsubscribe()
       setServerData('')
+      setPeople({ members: [], names: {} })
     }
   }, [houseId])
 
   // 새 집 만들기: 지금 이 기기의 재고로 시작
   async function handleCreateHouse() {
     try {
-      const newHouseId = await createHouse(user.uid, items, locations, extras)
+      const newHouseId = await createHouse(user.uid, nameOf(user), items, locations, extras)
       setHouseId(newHouseId)
       setNeedHouse(false)
     } catch (error) {
@@ -129,7 +170,7 @@ function App() {
     const houseCode = code.trim().replace('#', '').toUpperCase()
     if (houseCode === '' || houseCode === houseId) return
     try {
-      await joinHouse(user.uid, houseCode)
+      await joinHouse(user.uid, nameOf(user), houseCode)
       setServerData('') // 새 집 데이터를 받기 전에 지금 재고로 덮어쓰지 않게
       setHouseId(houseCode) // → 실시간 구독이 새 집으로 바뀜
       setNeedHouse(false)
@@ -174,14 +215,17 @@ function App() {
     const wasInHouse = houseId !== null
     await signOut(auth) // 로그아웃이 끝날 때까지 기다림
     // 집이 없던 사람의 재고는 서버에 없고 이 기기에만 있는 거라 지우면 안 됨
-    if (!wasInHouse) return
-    // houseId를 같이 비워야 아래 '온라인 저장'이 빈 목록을 서버에 올리지 않음
-    setHouseId(null)
-    setItems([])
-    setLocations(defaultLocations)
-    setExtras([])
-    setTab('stock')
-    // localStorage는 items 등이 바뀌면 저장해주는 useEffect가 알아서 비워줌
+    if (wasInHouse) clearHouseData()
+  }
+
+  // 방장 메뉴: 멤버 내보내기
+  async function kickMember(uid, name) {
+    if (!confirm(`${name}님을 집에서 내보낼까요? 다시 들어오려면 새로 초대해야 해요.`)) return
+    try {
+      await removeMember(houseId, uid)
+    } catch (error) {
+      alert(`내보내지 못했어요 (${error.code})`)
+    }
   }
   // 추가 탭에서 템플릿 고르기 화면을 열었는지
   const [showTemplate, setShowTemplate] = useState(false)
@@ -390,6 +434,14 @@ function App() {
   if (houseId) {
     menuItems.push({ label: `같이 쓸 사람 초대하기 (10분간 유효)`, onClick: inviteMember })
     menuItems.push({ label: '다른 집에 참여하기', onClick: askJoinHouse })
+    // 내가 방장(멤버 목록 첫 번째)이면, 나 말고 다른 멤버마다 내보내기 항목
+    if (user && people.members[0] === user.uid) {
+      people.members.slice(1).forEach((uid) => {
+        // 이름을 아직 안 적은 멤버는 아이디 앞 6글자로 구분
+        const name = people.names[uid] || `이름 모름 (${uid.slice(0, 6)})`
+        menuItems.push({ label: `내보내기: ${name}`, onClick: () => kickMember(uid, name) })
+      })
+    }
   }
   menuItems.push({ label: '필수템 템플릿에서 고르기', onClick: openTemplate })
   menuItems.push({ label: '데이터 초기화', onClick: resetAll })

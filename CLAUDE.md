@@ -36,7 +36,8 @@ App (items 배열 관리 + localStorage)
 └─ TabBar (아래 탭)
 data.js: 기본 구역(defaultLocations), 필수템 템플릿(templateItems)
 firebase.js: Firebase 연결(auth, googleProvider, db) / house.js: Firestore와 집 데이터 주고받기
-Firestore: houses/{집 코드} = { items, locations, extras, members: [uid] }, users/{uid} = { houseId }
+Firestore: houses/{집 코드} = { items, locations, extras, members: [uid], names: { uid: 이름 }, joinUntil }, users/{uid} = { houseId }
+멤버 내보내기: members[0] = 방장(집 만든 사람)만 가능, 메뉴의 '내보내기: 이름'. 내보내진 사람은 읽기 거절(permission-denied)을 받으면 users 문서를 지우고 집 만들기 화면으로
 집 코드로 참여: 멤버가 메뉴에서 초대하기를 누르면 joinUntil = 10분 뒤 → 그 안에만 houses/{코드}의 members에 내 uid 추가(arrayUnion) 가능 (보안 규칙이 막음)
 로그인 안 했으면 localStorage에만 저장. 보안 규칙은 firestore.rules (콘솔에 붙여넣어 게시)
 

@@ -20,9 +20,9 @@ service cloud.firestore {
       allow read: if request.auth != null
         && request.auth.uid in resource.data.members;
 
-      // 고치기: 두 가지 경우만 허락
+      // 고치기: 세 가지 경우만 허락
       allow update: if request.auth != null && (
-        // 1) 그 집 멤버가 재고·구역·살 것을 저장 (멤버 목록은 못 바꿈)
+        // 1) 그 집 멤버가 재고·구역·살 것·이름을 저장 (멤버 목록은 못 바꿈)
         (request.auth.uid in resource.data.members
           && request.resource.data.members == resource.data.members)
         ||
@@ -33,7 +33,17 @@ service cloud.firestore {
           && 'joinUntil' in resource.data
           && request.time < resource.data.joinUntil
           && request.resource.data.members == resource.data.members.concat([request.auth.uid])
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members']))
+          // 바뀌는 칸은 members와 names뿐이고, names 안에서도 '내 이름' 칸만
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names'])
+          && request.resource.data.get('names', {}).diff(resource.data.get('names', {}))
+               .affectedKeys().hasOnly([request.auth.uid]))
+        ||
+        // 3) 멤버 내보내기: 방장(멤버 목록 첫 번째)만, 다른 멤버를 딱 한 명 뺄 때
+        (request.auth.uid == resource.data.members[0]
+          && request.resource.data.members[0] == request.auth.uid             // 방장은 그대로
+          && request.resource.data.members.size() == resource.data.members.size() - 1
+          && resource.data.members.hasAll(request.resource.data.members)       // 새 사람 끼워넣기 금지
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names']))
       );
     }
   }
