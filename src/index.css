@@ -70,10 +70,15 @@ button {
 
 .receipt-header h1 {
   margin: 0 0 8px;
+  /* 양옆을 메뉴 버튼 폭(36px)+여유만큼 비워두기: 제목이 버튼 밑으로 들어가지 않고, 가운데도 그대로 */
+  padding: 0 44px;
   font-family: 'Galmuri11', monospace;
   font-weight: 700;
-  font-size: 1.75rem;
+  /* 화면이 좁으면 제목 글자를 줄이기: 원래 크기(1.75rem)와 '화면 폭에 맞춘 크기' 중 작은 쪽
+     (12vw - 22px: 버튼 자리를 빼고 남은 폭에 'HOME STOCK'이 딱 들어가는 크기를 재서 정한 값) */
+  font-size: min(1.75rem, calc(12vw - 22px));
   letter-spacing: 3px;
+  white-space: nowrap; /* 'HOME / STOCK' 두 줄로 나뉘지 않게 */
 }
 
 .receipt-header p {
@@ -140,13 +145,18 @@ button {
 /* ----- 위치 필터 ----- */
 .filter {
   display: flex;
+  flex-wrap: wrap; /* 폭이 좁으면 다음 줄로 (옆으로 스크롤하면 관리 버튼이 가려져서) */
   gap: 6px;
-  overflow-x: auto;
   margin-bottom: 12px;
 }
 
+/* 구역 버튼은 모두 '생활용품' 버튼 크기로 맞추기
+   min-width: 이보다 작아지지 않게 (이름이 더 긴 구역은 그만큼 넓어짐)
+   rem 단위라서 메뉴에서 글자 크기를 바꾸면 버튼도 같이 커짐 */
 .filter button {
-  padding: 6px 10px;
+  min-width: 4.5rem;
+  padding: 6px 8px;
+  font-size: 0.8125rem; /* 13px: 예전 관리 버튼 글자 크기 */
   border: 1px solid var(--ink);
   background: none;
   white-space: nowrap;
@@ -158,19 +168,9 @@ button {
   color: var(--paper);
 }
 
-/* ----- 관리 버튼 ----- */
-.list-header {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-
-.manage-button {
-  padding: 4px 10px;
-  border: 1px solid var(--ink);
-  background: none;
-  font-size: 0.8125rem;
+/* 관리 버튼: 크기는 구역 버튼과 같고, 글자만 조금 크게 (예전 구역 버튼 글자 크기) */
+.filter .manage-button {
+  font-size: 0.8333rem; /* 13.33px */
 }
 
 /* ----- 물건 목록: 영수증 한 줄씩 ----- */

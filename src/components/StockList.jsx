@@ -47,16 +47,26 @@ function StockList({
 
   return (
     <div>
-      {/* 관리 버튼: 누를 때마다 켜고 끄기. 관리 모드에서는 구역 관리 버튼도 */}
-      <div className="list-header">
+      <div className="filter">
+        {filters.map((loc) => (
+          <button
+            key={loc.value}
+            className={selected === loc.value ? 'active' : ''}
+            onClick={() => setSelected(loc.value)}
+          >
+            {loc.label}
+          </button>
+        ))}
+        {/* 관리 버튼도 구역 버튼과 같은 줄·같은 크기로 (창 크기를 바꿔도 혼자 움직이지 않게) */}
+        {/* 누를 때마다 켜고 끄기. 관리 모드에서는 구역 관리 버튼도 */}
+        <button className="manage-button" onClick={toggleManageMode}>
+          {manageMode ? '완료' : '관리'}
+        </button>
         {manageMode && (
           <button className="manage-button" onClick={() => setShowLocations(!showLocations)}>
             {showLocations ? '구역 관리 닫기' : '구역 관리'}
           </button>
         )}
-        <button className="manage-button" onClick={toggleManageMode}>
-          {manageMode ? '완료' : '관리'}
-        </button>
       </div>
 
       {manageMode && showLocations && (
@@ -68,18 +78,6 @@ function StockList({
           onDelete={handleDeleteLocation}
         />
       )}
-
-      <div className="filter">
-        {filters.map((loc) => (
-          <button
-            key={loc.value}
-            className={selected === loc.value ? 'active' : ''}
-            onClick={() => setSelected(loc.value)}
-          >
-            {loc.label}
-          </button>
-        ))}
-      </div>
 
       {/* 영수증 표 머리: NO ITEM ······ QTY */}
       {filteredItems.length > 0 && (
