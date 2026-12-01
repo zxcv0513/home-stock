@@ -1,0 +1,10 @@
+# Cloudflare Pages 보안 헤더: 사이트의 모든 주소(/*)에 아래 헤더를 붙여서 보내줌
+
+/*
+  # 다른 사이트가 우리 앱을 <iframe>으로 몰래 띄우지 못하게 (클릭재킹 막기)
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  # 앞으로 1년 동안은 무조건 https로만 접속하게
+  Strict-Transport-Security: max-age=31536000
+  # 이 앱은 카메라·마이크·위치를 안 쓰니까 아예 꺼두기
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
