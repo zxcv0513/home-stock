@@ -163,8 +163,20 @@ function App() {
     })
   }
 
-  function logout() {
-    signOut(auth)
+  // 로그아웃: 집 재고는 서버에 있으니, 이 기기에 남은 복사본은 지우기
+  // (같이 쓰는 기기에서 다음 사람이 우리 집 재고를 보거나, 자기 새 집으로 복사해가지 않게)
+  async function logout() {
+    const wasInHouse = houseId !== null
+    await signOut(auth) // 로그아웃이 끝날 때까지 기다림
+    // 집이 없던 사람의 재고는 서버에 없고 이 기기에만 있는 거라 지우면 안 됨
+    if (!wasInHouse) return
+    // houseId를 같이 비워야 아래 '온라인 저장'이 빈 목록을 서버에 올리지 않음
+    setHouseId(null)
+    setItems([])
+    setLocations(defaultLocations)
+    setExtras([])
+    setTab('stock')
+    // localStorage는 items 등이 바뀌면 저장해주는 useEffect가 알아서 비워줌
   }
   // 추가 탭에서 템플릿 고르기 화면을 열었는지
   const [showTemplate, setShowTemplate] = useState(false)

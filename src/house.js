@@ -8,11 +8,13 @@ import { doc, getDoc, setDoc, updateDoc, onSnapshot, arrayUnion } from 'firebase
 import { db } from './firebase.js'
 
 // 헷갈리는 글자(0과 O, 1과 I)는 빼고 6자리 무작위 코드 만들기
+// 집 코드는 비밀번호 역할이라, 예측할 수 없는 '보안용 난수'(crypto)를 씀 (Math.random은 예측될 수 있음)
 function makeHouseCode() {
-  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // 32글자
+  const numbers = crypto.getRandomValues(new Uint8Array(6)) // 0~255 사이 숫자 6개
   let code = ''
-  for (let i = 0; i < 6; i++) {
-    code += letters[Math.floor(Math.random() * letters.length)]
+  for (const n of numbers) {
+    code += letters[n % 32] // 256은 32로 딱 나눠떨어져서 모든 글자가 똑같은 확률로 나옴
   }
   return code
 }
