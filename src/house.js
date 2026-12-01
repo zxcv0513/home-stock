@@ -3,8 +3,9 @@
 // 저장 모양
 //   houses/{집 코드}  →  { items, locations, extras, members: [사용자 id, ...] }
 //   (extras: 장보기 탭에서 직접 적은 살 것 [{ id, name, location }])
+//   (joinUntil: 이 시각 전까지만 집 코드로 참여 가능. 초대 버튼을 누르면 10분 뒤로 정해짐)
 //   users/{사용자 id} →  { houseId: 집 코드 }   ← 나는 어느 집 사람인지
-import { doc, getDoc, setDoc, updateDoc, onSnapshot, arrayUnion } from 'firebase/firestore'
+import { doc, getDoc, setDoc, updateDoc, onSnapshot, arrayUnion, Timestamp } from 'firebase/firestore'
 import { db } from './firebase.js'
 
 // 헷갈리는 글자(0과 O, 1과 I)는 빼고 6자리 무작위 코드 만들기
@@ -57,6 +58,13 @@ export async function joinHouse(uid, houseId) {
   // arrayUnion: 목록에 없을 때만 끝에 추가 (이미 있으면 그대로)
   await updateDoc(doc(db, 'houses', houseId), { members: arrayUnion(uid) })
   await setDoc(doc(db, 'users', uid), { houseId })
+}
+
+// 초대 열기: 지금부터 10분 동안만 집 코드로 참여할 수 있게 하기
+// (코드가 단톡방 등에 남아 퍼져도, 10분이 지나면 그 코드로는 못 들어옴)
+export function openInvite(houseId) {
+  const tenMinutesLater = Timestamp.fromMillis(Date.now() + 10 * 60 * 1000)
+  return updateDoc(doc(db, 'houses', houseId), { joinUntil: tenMinutesLater })
 }
 
 // 집의 재고·구역·직접 적은 살 것 저장하기

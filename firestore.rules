@@ -28,7 +28,10 @@ service cloud.firestore {
         ||
         // 2) 집 코드로 참여: 멤버가 아닌 사람이 '멤버 목록 끝에 나 한 명 추가'만 할 때
         //    (재고 같은 다른 칸은 하나도 못 건드림)
+        //    + 멤버가 초대 버튼을 누른 뒤 10분(joinUntil) 안일 때만
         (!(request.auth.uid in resource.data.members)
+          && 'joinUntil' in resource.data
+          && request.time < resource.data.joinUntil
           && request.resource.data.members == resource.data.members.concat([request.auth.uid])
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members']))
       );

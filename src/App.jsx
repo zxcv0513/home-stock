@@ -9,7 +9,7 @@ import HouseSetup from './components/HouseSetup.jsx'
 import { defaultLocations } from './data.js'
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
 import { auth, googleProvider } from './firebase.js'
-import { findMyHouseId, createHouse, joinHouse, saveHouse, listenHouse } from './house.js'
+import { findMyHouseId, createHouse, joinHouse, saveHouse, listenHouse, openInvite } from './house.js'
 
 // localStorage에 저장할 때 쓰는 이름표
 const STORAGE_KEY = 'home-stock-items'
@@ -135,7 +135,7 @@ function App() {
       setNeedHouse(false)
       setTab('stock')
     } catch (error) {
-      alert(`집에 참여하지 못했어요. 집 코드를 확인해 주세요 (${error.code})`)
+      alert(`집에 참여하지 못했어요. 코드가 틀렸거나 초대 시간(10분)이 지났어요 (${error.code})`)
     }
   }
 
@@ -145,12 +145,17 @@ function App() {
     if (code) handleJoinHouse(code) // 취소하면 null이라 아무것도 안 함
   }
 
-  // 메뉴: 내 집 코드 복사하기 (같이 쓸 사람에게 보내주려고)
-  function copyHouseCode() {
-    navigator.clipboard
-      .writeText(houseId)
-      .then(() => alert(`집 코드 ${houseId}를 복사했어요. 같이 쓸 사람에게 보내주세요!`))
-      .catch(() => alert('복사에 실패했어요'))
+  // 메뉴: 초대하기 = 집 코드 복사 + 10분 동안 참여 열기
+  // 복사를 먼저 하는 이유: 사파리는 버튼을 누른 '바로 그때'만 복사를 허락해서,
+  // 서버 답을 기다린 뒤에 복사하면 거절될 수 있음
+  async function inviteMember() {
+    try {
+      await navigator.clipboard.writeText(houseId)
+      await openInvite(houseId)
+      alert(`집 코드 ${houseId}를 복사했어요. 10분 안에 같이 쓸 사람이 참여해야 해요!`)
+    } catch (error) {
+      alert(`초대하지 못했어요 (${error.code || '복사 실패'})`)
+    }
   }
 
   // Google 로그인 창 띄우기 (시간이 걸리는 일이라 then/catch)
@@ -383,7 +388,7 @@ function App() {
   ]
   // 집에 들어가 있을 때만: 집 코드 공유, 다른 집 참여
   if (houseId) {
-    menuItems.push({ label: `내 집 코드 복사 (${houseId})`, onClick: copyHouseCode })
+    menuItems.push({ label: `같이 쓸 사람 초대하기 (10분간 유효)`, onClick: inviteMember })
     menuItems.push({ label: '다른 집에 참여하기', onClick: askJoinHouse })
   }
   menuItems.push({ label: '필수템 템플릿에서 고르기', onClick: openTemplate })
