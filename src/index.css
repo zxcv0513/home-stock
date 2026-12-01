@@ -846,3 +846,50 @@ button {
   border: 1px solid var(--ink);
   background: none;
 }
+
+/* ----- 토스트: 아래 탭 바로 위에 잠깐 떴다 사라지는 알림 (alert 대신) ----- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 84px; /* 아래 탭에 가리지 않게 */
+  z-index: 40; /* 달력·확인 창보다도 위 */
+  width: max-content;
+  max-width: min(400px, calc(100% - 32px)); /* 글이 길면 줄바꿈 */
+  padding: 10px 16px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--paper);
+  background: var(--ink); /* 잉크 바탕에 종이색 글씨 */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  /* 평소엔 살짝 아래에 투명하게 숨어 있다가, show가 붙으면 올라오면서 보임 */
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+  pointer-events: none; /* 숨어 있을 때 아래 버튼을 가리지 않게 */
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ----- 확인 창 (confirm 대신): 달력과 같은 영수증 쪽지 모양을 같이 씀 ----- */
+.dialog {
+  width: min(320px, calc(100% - 48px));
+}
+
+.dialog-message {
+  margin: 4px 0 12px;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* 확인 버튼은 잉크로 칠해서 눈에 띄게 */
+.calendar-actions .dialog-ok {
+  color: var(--paper);
+  background: var(--ink);
+}

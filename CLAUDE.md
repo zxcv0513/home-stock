@@ -19,8 +19,8 @@
 3. 추가: 이름, 위치, 수량, 최소 수량(사용 중인 것 포함), 유통기한(선택), 소모품 체크박스(기본 체크)
 
 ## 데이터 모양
-{ id: Date.now(), name: '우유', location: 'fridge', quantity: 1, minQuantity: 1, expiry: '2026-11-29', consumable: true }
-location: 구역의 value. 구역 목록은 localStorage 'home-stock-all-locations'에 [{ value, label }]로 저장 (기본 fridge / bath / kitchen / living으로 시작, 추가·이름 변경·삭제 가능, 새 구역 value는 'custom-숫자'), expiry는 없으면 ''
+{ id: crypto.randomUUID(), name: '우유', location: 'fridge', quantity: 1, minQuantity: 1, expiry: '2026-11-29', consumable: true }
+location: 구역의 value. 구역 목록은 localStorage 'home-stock-all-locations'에 [{ value, label }]로 저장 (기본 fridge / bath / kitchen / living으로 시작, 추가·이름 변경·삭제 가능, 새 구역 value는 'custom-무작위id'. 예전에 만든 물건은 id가 Date.now() 숫자라, id는 숫자·글자가 섞여 있을 수 있음 → 항상 ===로만 비교), expiry는 없으면 ''
 consumable: 소모품이면 true (수량이 1이면 '(사용 중)' 표시)
 
 ## 컴포넌트 구조
@@ -36,6 +36,7 @@ App (items 배열 관리 + localStorage)
 │  └─ JoinForm (집 코드 입력 + '지금 재고 합치기' 체크박스, 메뉴의 '다른 집에 참여하기' 화면도 같이 씀)
 ├─ FontSettings (메뉴의 '글꼴·글자 크기': 글꼴 3종·크기 3단계, localStorage 'home-stock-font', CSS는 rem 단위)
 ├─ SideMenu (헤더 오른쪽 위 햄버거 버튼 → 옆에서 나오는 메뉴 패널, 항목은 App의 menuItems 배열)
+├─ Feedback (화면 안 토스트·확인 창. feedback.js의 toast('글') / await ask('글', '확인 버튼 글자')로 띄움 — alert·confirm·prompt는 쓰지 않기)
 └─ TabBar (아래 탭)
 data.js: 기본 구역(defaultLocations), 필수템 템플릿(templateItems)
 merge.js: 다른 집에 참여할 때 내 재고를 그 집에 합치기 (같은 이름 물건은 수량 더하기, 같은 이름 구역은 하나로)

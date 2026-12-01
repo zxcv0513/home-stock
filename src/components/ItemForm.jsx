@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from '../feedback.js'
 import ExpiryPicker from './ExpiryPicker.jsx'
 
 // 새 물건을 추가하는 폼
@@ -18,12 +19,14 @@ function ItemForm({ onAdd, locations }) {
 
     // 이름이 비어 있으면 추가하지 않기 (trim은 앞뒤 공백 제거)
     if (name.trim() === '') {
-      alert('이름을 입력해 주세요')
+      toast('이름을 입력해 주세요')
       return
     }
 
     onAdd({
-      id: Date.now(),
+      // crypto.randomUUID(): 브라우저가 만들어주는 안 겹치는 무작위 id (예: '3f2a…-…')
+      // Date.now()는 같은 순간(1000분의 1초)에 만들면 겹칠 수 있어서 바꿈
+      id: crypto.randomUUID(),
       name: name.trim(),
       location,
       quantity: Number(quantity), // 입력칸 값은 글자라서 숫자로 바꾸기

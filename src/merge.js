@@ -9,7 +9,7 @@ export function mergeHouse(house, mine) {
   const locations = [...house.locations]
   // 내 구역 value → 합친 뒤의 구역 value (예: 'custom-123' → 그 집의 같은 이름 구역 value)
   const locationMap = {}
-  mine.locations.forEach((loc, index) => {
+  mine.locations.forEach((loc) => {
     const sameName = locations.find((l) => l.label === loc.label)
     if (sameName) {
       locationMap[loc.value] = sameName.value
@@ -17,29 +17,28 @@ export function mergeHouse(house, mine) {
     }
     // value가 이미 쓰이고 있으면(이름만 다른 구역) 새 value 만들기
     const taken = locations.some((l) => l.value === loc.value)
-    const value = taken ? `custom-${Date.now()}-${index}` : loc.value
+    const value = taken ? `custom-${crypto.randomUUID()}` : loc.value
     locations.push({ value, label: loc.label })
     locationMap[loc.value] = value
   })
 
-  // id가 겹치지 않게, 지금 있는 id들보다 큰 숫자를 하나씩 나눠주기
-  let nextId = Math.max(0, ...house.items.map((i) => i.id), ...house.extras.map((e) => e.id)) + 1
-
   // 그 집 물건을 복사해서 시작 (원래 데이터를 직접 바꾸지 않으려고)
+  // 합쳐서 새로 들어가는 물건·살 것은 새 id를 받음
+  // (예전 id는 Date.now() 숫자라, 다른 집에서 만든 물건과 우연히 같을 수 있어서)
   const items = house.items.map((item) => ({ ...item }))
   mine.items.forEach((myItem) => {
     const same = items.find((item) => item.name === myItem.name)
     if (same) {
       same.quantity += myItem.quantity
     } else {
-      items.push({ ...myItem, id: nextId++, location: locationMap[myItem.location] || myItem.location })
+      items.push({ ...myItem, id: crypto.randomUUID(), location: locationMap[myItem.location] || myItem.location })
     }
   })
 
   const extras = [...house.extras]
   mine.extras.forEach((myExtra) => {
     if (extras.some((extra) => extra.name === myExtra.name)) return
-    extras.push({ ...myExtra, id: nextId++, location: locationMap[myExtra.location] || myExtra.location })
+    extras.push({ ...myExtra, id: crypto.randomUUID(), location: locationMap[myExtra.location] || myExtra.location })
   })
 
   return { items, locations, extras }

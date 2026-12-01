@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from '../feedback.js'
 
 // 장보기 목록
 // - 자동: 수량이 최소 수량보다 적은 재고
@@ -60,7 +61,7 @@ function ShoppingList({ items, extras, locations, onRestock, onAddExtra, onDelet
         setCopied(true)
         setTimeout(() => setCopied(false), 2000) // 2초 뒤 원래 글자로
       })
-      .catch(() => alert('복사에 실패했어요'))
+      .catch(() => toast('복사에 실패했어요'))
   }
 
   // 구역 value('fridge') → 화면에 보일 이름('냉장고'). 못 찾으면 '직접'

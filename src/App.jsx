@@ -9,6 +9,8 @@ import HouseSetup from './components/HouseSetup.jsx'
 import JoinForm from './components/JoinForm.jsx'
 import FontSettings from './components/FontSettings.jsx'
 import { mergeHouse } from './merge.js'
+import { toast, ask } from './feedback.js'
+import Feedback from './components/Feedback.jsx'
 import { defaultLocations, fontOptions, sizeOptions } from './data.js'
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
 import { auth, googleProvider, clearOfflineData } from './firebase.js'
@@ -116,7 +118,7 @@ function App() {
       }
       setNeedHouse(true) // 아직 집이 없으면 집 만들기 화면으로
     } catch (error) {
-      alert(`집 정보를 불러오지 못했어요 (${error.code})`)
+      toast(`집 정보를 불러오지 못했어요 (${error.code})`)
     }
     setLoading(false)
   }
@@ -165,13 +167,13 @@ function App() {
         setLoading(false)
         // 읽기 규칙은 '그 집 멤버인지'만 봄 → 거절당했다 = 내보내져서 멤버가 아님
         if (error.code === 'permission-denied' && auth.currentUser) {
-          alert('이 집에서 내보내졌어요. 새 집을 만들거나 초대를 받아 참여해 주세요.')
+          toast('이 집에서 내보내졌어요. 새 집을 만들거나 초대를 받아 참여해 주세요.')
           forgetMyHouse(auth.currentUser.uid).catch(() => {})
           clearHouseData()
           setNeedHouse(true) // 집 만들기·참여 화면으로
           return
         }
-        alert(`실시간 동기화가 끊겼어요 (${error.code})`)
+        toast(`실시간 동기화가 끊겼어요 (${error.code})`)
       },
     )
     // 로그아웃하거나 집이 바뀌면 구독 해제하고, 받은 데이터 기억도 지우기
@@ -189,7 +191,7 @@ function App() {
       setHouseId(newHouseId)
       setNeedHouse(false)
     } catch (error) {
-      alert(`집을 만들지 못했어요 (${error.code})`)
+      toast(`집을 만들지 못했어요 (${error.code})`)
     }
   }
 
@@ -209,7 +211,7 @@ function App() {
       setShowJoin(false)
       setTab('stock')
     } catch (error) {
-      alert(`집에 참여하지 못했어요. 코드가 틀렸거나 초대 시간(10분)이 지났어요 (${error.code})`)
+      toast(`집에 참여하지 못했어요. 코드가 틀렸거나 초대 시간(10분)이 지났어요 (${error.code})`)
     }
   }
 
@@ -227,9 +229,9 @@ function App() {
     try {
       await navigator.clipboard.writeText(houseId)
       await openInvite(houseId)
-      alert(`집 코드 ${houseId}를 복사했어요. 10분 안에 같이 쓸 사람이 참여해야 해요!`)
+      toast(`집 코드 ${houseId}를 복사했어요. 10분 안에 같이 쓸 사람이 참여해야 해요!`)
     } catch (error) {
-      alert(`초대하지 못했어요 (${error.code || '복사 실패'})`)
+      toast(`초대하지 못했어요 (${error.code || '복사 실패'})`)
     }
   }
 
@@ -238,7 +240,7 @@ function App() {
     signInWithPopup(auth, googleProvider).catch((error) => {
       // 사용자가 창을 그냥 닫은 경우는 실패 안내를 안 띄움
       if (error.code !== 'auth/popup-closed-by-user') {
-        alert(`로그인에 실패했어요 (${error.code})`) // 오류 코드로 원인을 찾을 수 있게
+        toast(`로그인에 실패했어요 (${error.code})`) // 오류 코드로 원인을 찾을 수 있게
       }
     })
   }
@@ -265,11 +267,11 @@ function App() {
 
   // 방장 메뉴: 멤버 내보내기
   async function kickMember(uid, name) {
-    if (!confirm(`${name}님을 집에서 내보낼까요? 다시 들어오려면 새로 초대해야 해요.`)) return
+    if (!(await ask(`${name}님을 집에서 내보낼까요? 다시 들어오려면 새로 초대해야 해요.`, '내보내기'))) return
     try {
       await removeMember(houseId, uid)
     } catch (error) {
-      alert(`내보내지 못했어요 (${error.code})`)
+      toast(`내보내지 못했어요 (${error.code})`)
     }
   }
   // 추가 탭에서 템플릿 고르기 화면을 열었는지
@@ -308,7 +310,7 @@ function App() {
     // (서버에서 받은 것과 순서까지 같아야 비교가 되니 items, locations, extras 순서로)
     if (JSON.stringify({ items, locations, extras }) === serverData) return
     saveHouse(houseId, items, locations, extras).catch((error) => {
-      alert(`온라인 저장에 실패했어요 (${error.code})`)
+      toast(`온라인 저장에 실패했어요 (${error.code})`)
     })
   }, [houseId, items, locations, extras, serverData])
 
@@ -321,7 +323,7 @@ function App() {
   function addLocation(label) {
     if (isBadLocationName(label)) return false
     // value는 데이터에 저장되는 이름표라 겹치지 않게 시간으로 만들기
-    setLocations([...locations, { value: 'custom-' + Date.now(), label }])
+    setLocations([...locations, { value: 'custom-' + crypto.randomUUID(), label }])
     return true
   }
 
@@ -427,7 +429,7 @@ function App() {
 
   // 장보기 목록에 살 것 직접 적기 (사 오면 고른 구역의 재고로 들어감)
   function addExtra(name, location) {
-    setExtras([...extras, { id: Date.now(), name, location }])
+    setExtras([...extras, { id: crypto.randomUUID(), name, location }])
   }
 
   // 직접 적은 살 것 지우기 (안 사도 되게 됐을 때)
@@ -443,9 +445,9 @@ function App() {
 
   // 템플릿에서 고른 물건들을 한 번에 담기
   function addTemplateItems(picked) {
-    const newItems = picked.map((t, index) => ({
+    const newItems = picked.map((t) => ({
       ...t, // name, location, minQuantity, consumable
-      id: Date.now() + index, // 한 번에 여러 개라 시간이 같으니 순서 번호를 더해 id 겹침 막기
+      id: crypto.randomUUID(), // 한 번에 여러 개를 만들어도 안 겹치는 무작위 id
       quantity: t.minQuantity, // 일단 '있다'고 보고 최소 수량만큼 (장보기 목록에 바로 안 올라가게)
       expiry: '',
     }))
@@ -462,8 +464,8 @@ function App() {
   }
 
   // 모든 물건과 구역을 지우고 처음 상태로 (물건이 0개라 템플릿 고르기 화면이 뜸)
-  function resetAll() {
-    if (!confirm('모든 물건과 구역을 지우고 처음 상태로 돌아갈까요? 되돌릴 수 없어요.')) return
+  async function resetAll() {
+    if (!(await ask('모든 물건과 구역을 지우고 처음 상태로 돌아갈까요? 되돌릴 수 없어요.', '초기화'))) return
     setItems([])
     setLocations(defaultLocations)
     setExtras([])
@@ -497,6 +499,8 @@ function App() {
 
   return (
     <div className="app">
+      {/* 화면 안 알림(토스트)·확인 창: 어디서든 toast() / ask()로 띄움 */}
+      <Feedback />
       {/* 영수증 맨 위 머리말 */}
       <header className="receipt-header">
         <SideMenu menuItems={menuItems} />

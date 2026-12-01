@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast, ask } from '../feedback.js'
 import ExpiryPicker from './ExpiryPicker.jsx'
 
 // 오늘부터 유통기한까지 며칠 남았는지 계산 (지났으면 음수)
@@ -57,7 +58,7 @@ function ItemCard({
   // 저장: 빈 이름이면 막고, 아니면 바꾸고 입력칸 닫기
   function saveName() {
     if (newName.trim() === '') {
-      alert('이름을 입력해 주세요')
+      toast('이름을 입력해 주세요')
       return
     }
     onRename(item.id, newName.trim())
@@ -65,8 +66,8 @@ function ItemCard({
   }
 
   // 실수로 지우지 않게 한 번 더 물어보기
-  function handleDelete() {
-    if (confirm(`'${item.name}'을(를) 삭제할까요?`)) {
+  async function handleDelete() {
+    if (await ask(`'${item.name}'을(를) 삭제할까요?`, '삭제')) {
       onDelete(item.id)
     }
   }

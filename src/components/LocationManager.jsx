@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast, ask } from '../feedback.js'
 
 // 구역 관리: 추가, 이름 변경, 삭제 (재고 탭 관리 모드에서 열림)
 function LocationManager({ locations, items, onAdd, onRename, onDelete }) {
@@ -19,7 +20,7 @@ function LocationManager({ locations, items, onAdd, onRename, onDelete }) {
     if (onAdd(newLocation.trim())) {
       setNewLocation('')
     } else {
-      alert('비어 있거나 이미 있는 구역 이름이에요')
+      toast('비어 있거나 이미 있는 구역 이름이에요')
     }
   }
 
@@ -33,22 +34,22 @@ function LocationManager({ locations, items, onAdd, onRename, onDelete }) {
     if (onRename(editingValue, editName.trim())) {
       setEditingValue(null)
     } else {
-      alert('비어 있거나 이미 있는 구역 이름이에요')
+      toast('비어 있거나 이미 있는 구역 이름이에요')
     }
   }
 
   // 삭제: 물건이 남아 있거나 마지막 구역이면 막기
-  function handleDelete(loc) {
+  async function handleDelete(loc) {
     const count = countItems(loc.value)
     if (count > 0) {
-      alert(`'${loc.label}'에 물건이 ${count}개 있어요. 물건을 다른 구역으로 옮기거나 삭제한 뒤 지워주세요.`)
+      toast(`'${loc.label}'에 물건이 ${count}개 있어요. 물건을 다른 구역으로 옮기거나 삭제한 뒤 지워주세요.`)
       return
     }
     if (locations.length === 1) {
-      alert('구역은 최소 하나는 있어야 해요')
+      toast('구역은 최소 하나는 있어야 해요')
       return
     }
-    if (confirm(`'${loc.label}' 구역을 삭제할까요?`)) {
+    if (await ask(`'${loc.label}' 구역을 삭제할까요?`, '삭제')) {
       onDelete(loc.value)
     }
   }
