@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ExpiryPicker from './ExpiryPicker.jsx'
 
 // 새 물건을 추가하는 폼
 function ItemForm({ onAdd, locations }) {
@@ -68,10 +69,11 @@ function ItemForm({ onAdd, locations }) {
         <input type="number" min="0" value={minQuantity} onChange={(e) => setMinQuantity(e.target.value)} />
       </label>
 
-      <label>
+      {/* label 대신 div: label 안의 버튼은 글자만 눌러도 눌려서 헷갈림 */}
+      <div className="form-field">
         유통기한 (선택)
-        <input type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
-      </label>
+        <ExpiryPicker value={expiry} onChange={setExpiry} />
+      </div>
 
       {/* 체크박스는 value 대신 checked, e.target.value 대신 e.target.checked를 씀 */}
       <label className="checkbox-label">

@@ -9,7 +9,7 @@
 ## 기술 (내가 배운 것만 사용)
 - React (useState, useEffect, props, map, filter, 폼), HTML, CSS
 - 저장은 localStorage (백엔드 없음)
-- 외부 라이브러리는 최대한 쓰지 않기
+- 외부 라이브러리는 최대한 쓰지 않기 (예외: 유통기한 달력은 react-day-picker, 내가 요청함)
 - 나중에 GitHub → Cloudflare Pages로 배포 예정
 
 ## 화면 (폰에서 쓰기 좋게, 아래 탭 3개)
@@ -28,11 +28,13 @@ App (items 배열 관리 + localStorage)
 ├─ StockList (재고 탭, 위치 필터, 관리 모드)
 │  ├─ LocationManager (구역 추가·이름 변경·삭제)
 │  └─ ItemCard (물건 하나)
+│     └─ ExpiryPicker (유통기한 달력: react-day-picker를 영수증 느낌으로 꾸민 것, 추가 폼에서도 씀)
 ├─ ShoppingList (장보기 탭)
 ├─ ItemForm (추가 탭)
 ├─ TemplatePicker (필수템 템플릿 고르기: 첫 실행 시 재고 탭, 또는 추가 탭에서 열기)
 ├─ HouseSetup (로그인했는데 집이 없을 때: 새 집 만들기 또는 집 코드로 참여하기)
 │  └─ JoinForm (집 코드 입력 + '지금 재고 합치기' 체크박스, 메뉴의 '다른 집에 참여하기' 화면도 같이 씀)
+├─ FontSettings (메뉴의 '글꼴·글자 크기': 글꼴 3종·크기 3단계, localStorage 'home-stock-font', CSS는 rem 단위)
 ├─ SideMenu (헤더 오른쪽 위 햄버거 버튼 → 옆에서 나오는 메뉴 패널, 항목은 App의 menuItems 배열)
 └─ TabBar (아래 탭)
 data.js: 기본 구역(defaultLocations), 필수템 템플릿(templateItems)

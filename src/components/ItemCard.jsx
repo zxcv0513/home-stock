@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ExpiryPicker from './ExpiryPicker.jsx'
 
 // 오늘부터 유통기한까지 며칠 남았는지 계산 (지났으면 음수)
 function getDaysLeft(expiry) {
@@ -88,16 +89,14 @@ function ItemCard({
             {item.consumable && item.quantity === 1 && <span className="in-use">(사용 중)</span>}
           </p>
         )}
-        {/* 유통기한: 고치는 중이면 날짜 입력칸, 아니면 D-day(누르면 고치기) */}
+        {/* 유통기한: 고치는 중이면 달력, 아니면 D-day(누르면 고치기) */}
         {editingExpiry ? (
-          <div className="expiry-edit">
-            <input
-              type="date"
-              value={item.expiry}
-              onChange={(e) => onChangeExpiry(item.id, e.target.value)}
-            />
-            <button onClick={() => setEditingExpiry(false)}>완료</button>
-          </div>
+          <ExpiryPicker
+            value={item.expiry}
+            onChange={(text) => onChangeExpiry(item.id, text)}
+            defaultOpen
+            onClose={() => setEditingExpiry(false)}
+          />
         ) : item.expiry ? (
           <button
             className={'text-button ' + getDdayClass(getDaysLeft(item.expiry))}

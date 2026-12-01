@@ -310,14 +310,7 @@ button {
 
 /* ----- 이름·유통기한 고치는 칸 ----- */
 .name-edit,
-.expiry-edit {
-  display: flex;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.name-edit input,
-.expiry-edit input {
+.name-edit input {
   width: 130px;
   padding: 4px;
   font-size: 16px; /* 16px보다 작으면 아이폰에서 자동 확대됨 */
@@ -326,8 +319,7 @@ button {
   background: none;
 }
 
-.name-edit button,
-.expiry-edit button {
+.name-edit button {
   padding: 4px 8px;
   font-size: 0.8125rem;
   border: 1px solid var(--ink);
@@ -403,7 +395,8 @@ button {
   gap: 18px;
 }
 
-.item-form label {
+.item-form label,
+.item-form .form-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -742,4 +735,114 @@ button {
 
 .side-menu li button:disabled {
   color: var(--faded);
+}
+
+/* ----- 유통기한 달력 (react-day-picker를 영수증 느낌으로 덮어쓰기) ----- */
+/* 추가 탭의 '날짜 고르기' 버튼: 다른 입력칸처럼 밑줄만 */
+.expiry-toggle {
+  padding: 8px 2px;
+  font-size: 1rem;
+  text-align: left;
+  border: none;
+  border-bottom: 1px solid var(--ink);
+  background: none;
+}
+
+/* 달력 뒤 판: 화면 전체를 살짝 어둡게 */
+.calendar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+/* 달력: 화면 가운데에 뜬 영수증 쪽지 */
+.calendar {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%); /* 자기 크기의 절반만큼 당겨서 정확히 가운데 */
+  z-index: 31;
+  padding: 16px 16px 12px;
+  background: var(--paper);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+
+.calendar-title {
+  margin: 0 0 4px;
+  padding-bottom: 8px;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  letter-spacing: 3px;
+  text-align: center;
+  color: var(--faded);
+  border-bottom: 1px dashed var(--line);
+}
+
+/* 라이브러리가 정해둔 색·크기 변수를 우리 잉크·종이 색으로 바꾸기 */
+.calendar .rdp-root {
+  --rdp-accent-color: var(--ink);
+  --rdp-accent-background-color: var(--line);
+  --rdp-day-height: 38px;
+  --rdp-day-width: 38px;
+  --rdp-day_button-height: 36px;
+  --rdp-day_button-width: 36px;
+  --rdp-day_button-border-radius: 0; /* 동그라미 대신 네모 (도장 느낌) */
+  --rdp-selected-border: none;
+  --rdp-nav-height: 2.5rem;
+  font-family: var(--font);
+}
+
+/* '2026년 12월' */
+.calendar .rdp-caption_label {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* 요일 줄: 흐린 잉크 + 아래 점선 */
+.calendar .rdp-weekday {
+  font-size: 0.75rem;
+  color: var(--faded);
+  opacity: 1;
+  border-bottom: 1px dashed var(--line);
+}
+
+.calendar .rdp-day_button {
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+/* 오늘: 점선 테두리 */
+.calendar .rdp-today:not(.rdp-outside) .rdp-day_button {
+  border: 1px dashed var(--ink);
+  color: var(--ink);
+}
+
+/* 고른 날: 잉크 바탕에 종이색 글씨 (위치 필터 버튼과 같은 느낌) */
+.calendar .rdp-selected .rdp-day_button {
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.875rem;
+}
+
+/* 이전 달 / 다음 달 화살표 */
+.calendar .rdp-chevron {
+  fill: var(--ink);
+}
+
+/* 지우기 / 닫기 */
+.calendar-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.calendar-actions button {
+  padding: 6px 12px;
+  font-size: 0.8125rem;
+  border: 1px solid var(--ink);
+  background: none;
 }
