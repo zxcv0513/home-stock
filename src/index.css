@@ -904,14 +904,20 @@ button {
     animation: sheet-up 0.22s ease-out; /* 열릴 때 아래에서 쓱 올라오기 */
   }
 
-  /* 맨 위 손잡이 막대 (바텀시트라는 걸 알려주는 표시) */
-  .calendar:not(.dialog)::before {
-    content: '';
+  /* 맨 위 손잡이 막대: 바텀시트라는 표시 + 여기를 끌어내리면 닫힘
+     (.calendar를 앞에 붙인 이유: 아래쪽의 '평소엔 숨기기' 규칙보다 우선하게) */
+  .calendar .sheet-handle {
     display: block;
     width: 40px;
     height: 4px;
     margin: 0 auto 10px;
     background: var(--line);
+  }
+
+  /* 끄는 부분: 손가락으로 끌 때 브라우저가 화면 스크롤·당겨서 새로고침을 하지 않게 */
+  .sheet-grab {
+    touch-action: none;
+    cursor: grab;
   }
 
   /* 날짜 칸을 화면 폭에 맞게 넓히기: 7칸이 꽉 차게, 너무 커지진 않게 최대 52px */
@@ -932,6 +938,11 @@ button {
     justify-content: center;
     max-width: none;
   }
+}
+
+/* 손잡이는 바텀시트(폰)에서만 보임 */
+.sheet-handle {
+  display: none;
 }
 
 /* 아래(자기 높이만큼)에서 제자리로 올라오는 움직임 */
