@@ -793,12 +793,6 @@ button {
   font-family: var(--font);
 }
 
-/* '2026년 12월' */
-.calendar .rdp-caption_label {
-  font-size: 1rem;
-  font-weight: 700;
-}
-
 /* 요일 줄: 흐린 잉크 + 아래 점선 */
 .calendar .rdp-weekday {
   font-size: 0.75rem;
@@ -825,9 +819,129 @@ button {
   font-size: 0.875rem;
 }
 
-/* 이전 달 / 다음 달 화살표 */
-.calendar .rdp-chevron {
-  fill: var(--ink);
+/* 제목 줄: [2026년 ▾] 12월 ······ [‹] [›] */
+.calendar-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 2.5rem;
+}
+
+/* 연도 버튼: 누르면 연도 목록이 펼쳐짐 (점선 밑줄로 '누를 수 있다'는 표시) */
+.year-toggle {
+  padding: 4px 2px;
+  font-size: 1rem;
+  font-weight: 700;
+  border: none;
+  border-bottom: 1px dashed var(--ink);
+  background: none;
+}
+
+.calendar-month {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* 화살표는 오른쪽 끝으로 */
+.calendar-nav {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.calendar-nav button {
+  width: 32px;
+  height: 32px;
+  font-size: 1.25rem;
+  line-height: 1;
+  border: 1px solid var(--ink);
+  background: none;
+}
+
+/* 달력 쪽지 폭 고정: 연도 목록으로 바꿔도 쪽지가 좁아지지 않게 (날짜 7칸 × 38px + 양옆 여백) */
+.calendar:not(.dialog) {
+  min-width: 298px;
+}
+
+/* 연도 목록: 달력과 비슷한 높이 안에서 위아래로 스크롤 */
+.year-list {
+  list-style: none;
+  height: 222px; /* 달력 날짜판과 비슷한 높이 (바꿔도 쪽지 크기가 거의 그대로) */
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain; /* 목록 끝까지 스크롤해도 뒤 화면이 같이 스크롤되지 않게 */
+  border-top: 1px dashed var(--line);
+}
+
+.year-list button {
+  width: 100%;
+  height: 44px; /* 손가락으로 누르기 좋은 높이 */
+  font-size: 1rem;
+  border: none;
+  background: none;
+}
+
+/* 지금 보고 있는 연도: 잉크 바탕 (고른 날과 같은 느낌) */
+.year-list button.active {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+/* ----- 폰(폭 600px 이하): 달력을 아래에서 올라오는 바텀시트로 -----
+   엄지가 닿는 화면 아래쪽에 있어서 한 손으로 고르기 편함
+   (확인 창 .dialog는 같은 모양을 빌려 쓰지만, 바텀시트로는 안 바꾸고 가운데 그대로) */
+@media (max-width: 600px) {
+  .calendar:not(.dialog) {
+    top: auto; /* 가운데 대신 */
+    bottom: 0; /* 화면 맨 아래에 붙이기 */
+    left: 0;
+    right: 0;
+    transform: none;
+    /* 아이폰 아래 홈 막대 자리만큼 아래 여백 더하기 */
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.18); /* 그림자는 위쪽으로 */
+    animation: sheet-up 0.22s ease-out; /* 열릴 때 아래에서 쓱 올라오기 */
+  }
+
+  /* 맨 위 손잡이 막대 (바텀시트라는 걸 알려주는 표시) */
+  .calendar:not(.dialog)::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 0 auto 10px;
+    background: var(--line);
+  }
+
+  /* 날짜 칸을 화면 폭에 맞게 넓히기: 7칸이 꽉 차게, 너무 커지진 않게 최대 52px */
+  .calendar:not(.dialog) .rdp-root {
+    --rdp-day-width: min(52px, calc((100vw - 32px) / 7));
+    --rdp-day-height: 44px;
+    --rdp-day_button-width: calc(var(--rdp-day-width) - 4px);
+    --rdp-day_button-height: 40px;
+  }
+
+  /* 폰에서는 날짜 칸이 커져서 연도 목록도 그만큼 높게 */
+  .year-list {
+    height: 250px;
+  }
+
+  /* 달력을 가운데로 */
+  .calendar:not(.dialog) .rdp-months {
+    justify-content: center;
+    max-width: none;
+  }
+}
+
+/* 아래(자기 높이만큼)에서 제자리로 올라오는 움직임 */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
 }
 
 /* 지우기 / 닫기 */
