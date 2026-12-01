@@ -2,7 +2,14 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <!-- PWA: 홈 화면에 설치할 때 쓰는 정보(이름·아이콘·색)는 manifest 파일에 -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- 아이폰은 manifest 아이콘 대신 이걸 씀 -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="HOME STOCK" />
+    <!-- 폰 맨 위 상태바 색 (바닥색과 같게) -->
+    <meta name="theme-color" content="#e6e6e6" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

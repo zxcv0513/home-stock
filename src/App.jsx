@@ -11,7 +11,7 @@ import FontSettings from './components/FontSettings.jsx'
 import { mergeHouse } from './merge.js'
 import { defaultLocations, fontOptions, sizeOptions } from './data.js'
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
-import { auth, googleProvider } from './firebase.js'
+import { auth, googleProvider, clearOfflineData } from './firebase.js'
 import {
   findMyHouseId,
   createHouse,
@@ -249,7 +249,18 @@ function App() {
     const wasInHouse = houseId !== null
     await signOut(auth) // 로그아웃이 끝날 때까지 기다림
     // 집이 없던 사람의 재고는 서버에 없고 이 기기에만 있는 거라 지우면 안 됨
-    if (wasInHouse) clearHouseData()
+    if (!wasInHouse) return
+    clearHouseData()
+    // 페이지를 새로 열기 전에 localStorage를 직접 비움 (자동 저장 useEffect를 기다리지 않으려고)
+    localStorage.removeItem(STORAGE_KEY)
+    localStorage.removeItem(LOCATION_KEY)
+    localStorage.removeItem(EXTRAS_KEY)
+    try {
+      await clearOfflineData() // 기기에 저장된 Firestore 데이터도 지우기
+    } catch {
+      // 다른 탭에 앱이 열려 있으면 못 지울 수 있음 (드문 경우라 로그아웃은 그대로 진행)
+    }
+    location.reload() // 멈춘 Firestore를 다시 쓰려면 페이지를 새로 열어야 함
   }
 
   // 방장 메뉴: 멤버 내보내기
