@@ -3,7 +3,18 @@
 /*
   # 다른 사이트가 우리 앱을 <iframe>으로 몰래 띄우지 못하게 (클릭재킹 막기)
   X-Frame-Options: DENY
-  Content-Security-Policy: frame-ancestors 'none'
+  # CSP: 어디서 온 코드·글꼴·통신만 허락할지 정한 목록 (목록에 없는 건 브라우저가 막음)
+  #  default-src 'self'      기본: 우리 사이트 파일만
+  #  script-src              실행할 코드: 우리 사이트 + Google 로그인 도구(apis.google.com)
+  #  connect-src             서버 통신: 우리 사이트 + Firebase(로그인·Firestore = *.googleapis.com)
+  #  frame-src               숨은 창: Firebase 로그인 창(firebaseapp.com)
+  #  style-src               꾸미기: 우리 사이트 + 구글 폰트 + 갈무리(jsdelivr). 'unsafe-inline'은 로그인 도구가 넣는 스타일 때문
+  #  font-src                글꼴 파일: 구글 폰트 + jsdelivr
+  #  img-src                 그림: 우리 사이트 + data:(작은 그림을 글자로 넣은 것)
+  #  object-src 'none'       옛날 플러그인(플래시 등) 금지
+  #  base-uri / form-action  주소 기준·폼 전송을 남의 사이트로 못 바꾸게
+  #  frame-ancestors 'none'  다른 사이트가 우리 앱을 iframe으로 못 띄우게
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://apis.google.com; connect-src 'self' https://*.googleapis.com https://apis.google.com; frame-src https://home-stock-c283a.firebaseapp.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   # 앞으로 1년 동안은 무조건 https로만 접속하게
   Strict-Transport-Security: max-age=31536000
   # 이 앱은 카메라·마이크·위치를 안 쓰니까 아예 꺼두기
