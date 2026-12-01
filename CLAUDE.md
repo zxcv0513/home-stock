@@ -24,7 +24,7 @@ location: 구역의 value. 구역 목록은 localStorage 'home-stock-all-locatio
 consumable: 소모품이면 true (수량이 1이면 '(사용 중)' 표시)
 
 ## 컴포넌트 구조
-App (items 배열 관리 + localStorage)
+App (화면 흐름만: 탭·열린 화면·메뉴. 데이터는 src/hooks의 커스텀 훅)
 ├─ StockList (재고 탭, 위치 필터, 관리 모드)
 │  ├─ LocationManager (구역 추가·이름 변경·삭제)
 │  └─ ItemCard (물건 하나)
@@ -38,6 +38,7 @@ App (items 배열 관리 + localStorage)
 ├─ SideMenu (헤더 오른쪽 위 햄버거 버튼 → 옆에서 나오는 메뉴 패널, 항목은 App의 menuItems 배열)
 ├─ Feedback (화면 안 토스트·확인 창. feedback.js의 toast('글') / await ask('글', '확인 버튼 글자')로 띄움 — alert·confirm·prompt는 쓰지 않기)
 └─ TabBar (아래 탭)
+hooks/: useItems(재고·구역·살 것 + 고치는 함수 + localStorage), useAuth(로그인), useHouseSync(집 찾기·실시간 동기화·초대·참여·내보내기·로그아웃 후 기기 정리), useToday(자정에 바뀌는 오늘 날짜), useFontSettings(글꼴)
 data.js: 기본 구역(defaultLocations), 필수템 템플릿(templateItems)
 merge.js: 다른 집에 참여할 때 내 재고를 그 집에 합치기 (같은 이름 물건은 수량 더하기, 같은 이름 구역은 하나로)
 firebase.js: Firebase 연결(auth, googleProvider, db — 오프라인 저장(persistentLocalCache) 켜짐, 로그아웃 시 clearOfflineData로 지우고 새로고침) / house.js: Firestore와 집 데이터 주고받기
