@@ -7,8 +7,9 @@ import TemplatePicker from './components/TemplatePicker.jsx'
 import SideMenu from './components/SideMenu.jsx'
 import HouseSetup from './components/HouseSetup.jsx'
 import JoinForm from './components/JoinForm.jsx'
+import FontSettings from './components/FontSettings.jsx'
 import { mergeHouse } from './merge.js'
-import { defaultLocations } from './data.js'
+import { defaultLocations, fontOptions, sizeOptions } from './data.js'
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
 import { auth, googleProvider } from './firebase.js'
 import {
@@ -28,6 +29,7 @@ const STORAGE_KEY = 'home-stock-items'
 const LOCATION_KEY = 'home-stock-all-locations' // 구역 전체 (기본 + 직접 추가)
 const OLD_LOCATION_KEY = 'home-stock-locations' // 예전 방식: 직접 추가한 구역만 저장
 const EXTRAS_KEY = 'home-stock-extras' // 장보기 탭에서 직접 적은 살 것
+const FONT_KEY = 'home-stock-font' // 글꼴·글자 크기 (이 기기에만 저장)
 
 // 영수증에 찍을 오늘 날짜 (앱을 열 때 한 번만 계산)
 // 예: '2026-11-30' (스웨덴식 날짜가 이 모양이라 빌려 씀)
@@ -58,6 +60,24 @@ function App() {
     const saved = localStorage.getItem(EXTRAS_KEY)
     return saved ? JSON.parse(saved) : []
   })
+  // 글꼴·글자 크기: 서버가 아니라 이 기기에만 저장 (사람·기기마다 보기 편한 게 다르니까)
+  const [font, setFont] = useState(() => {
+    const saved = localStorage.getItem(FONT_KEY)
+    return saved ? JSON.parse(saved) : { family: 'galmuri11', size: 'normal' }
+  })
+  // 글꼴·글자 크기 화면을 열었는지
+  const [showFont, setShowFont] = useState(false)
+
+  // 글꼴이 바뀔 때마다: 저장하고, 앱 전체에 적용
+  useEffect(() => {
+    localStorage.setItem(FONT_KEY, JSON.stringify(font))
+    const family = fontOptions.find((option) => option.value === font.family) || fontOptions[0]
+    const size = sizeOptions.find((option) => option.value === font.size) || sizeOptions[1]
+    const html = document.documentElement // <html> 태그
+    html.style.setProperty('--font', family.css) // CSS 변수 --font를 쓰는 곳이 전부 바뀜
+    html.style.fontSize = `${size.px}px` // rem으로 적은 글자 크기가 전부 같이 바뀜
+  }, [font])
+
   // 지금 보고 있는 탭 ('stock' / 'shopping' / 'add')
   const [tab, setTab] = useState('stock')
   // 로그인한 사용자 (로그인 안 했으면 null)
@@ -197,6 +217,7 @@ function App() {
   function openJoin() {
     setShowJoin(true)
     setShowTemplate(false)
+    setShowFont(false)
   }
 
   // 메뉴: 초대하기 = 집 코드 복사 + 10분 동안 참여 열기
@@ -248,6 +269,7 @@ function App() {
     setTab(newTab)
     setShowTemplate(false)
     setShowJoin(false)
+    setShowFont(false)
   }
 
   // items가 바뀔 때마다 localStorage에 저장
@@ -425,6 +447,7 @@ function App() {
   function openTemplate() {
     setTab('add')
     setShowTemplate(true)
+    setShowFont(false)
   }
 
   // 모든 물건과 구역을 지우고 처음 상태로 (물건이 0개라 템플릿 고르기 화면이 뜸)
@@ -457,6 +480,7 @@ function App() {
       })
     }
   }
+  menuItems.push({ label: '글꼴·글자 크기', onClick: () => setShowFont(true) })
   menuItems.push({ label: '필수템 템플릿에서 고르기', onClick: openTemplate })
   menuItems.push({ label: '데이터 초기화', onClick: resetAll })
 
@@ -488,9 +512,12 @@ function App() {
         )}
       </div>
 
+      {/* 글꼴·글자 크기 화면을 열면 그것만 보여주기 */}
+      {showFont && <FontSettings font={font} onChange={setFont} onClose={() => setShowFont(false)} />}
+
       {/* 로그인 후: 불러오는 중이거나 집이 없으면 그 화면만 보여주기 */}
-      {loading && <p className="empty">불러오는 중...</p>}
-      {!loading && needHouse && (
+      {!showFont && loading && <p className="empty">불러오는 중...</p>}
+      {!showFont && !loading && needHouse && (
         <HouseSetup
           itemCount={items.length}
           myCount={items.length + extras.length}
@@ -499,7 +526,7 @@ function App() {
         />
       )}
       {/* 메뉴에서 연 '다른 집에 참여하기' 화면 */}
-      {!loading && !needHouse && showJoin && (
+      {!showFont && !loading && !needHouse && showJoin && (
         <div className="house-setup">
           <h2 className="section-title">다른 집에 참여하기</h2>
           <p className="hint">받은 집 코드를 넣으면 그 집 재고를 같이 써요. (초대 후 10분 안에)</p>
@@ -514,7 +541,7 @@ function App() {
           </button>
         </div>
       )}
-      {!loading && !needHouse && !showJoin && (
+      {!showFont && !loading && !needHouse && !showJoin && (
         <>
           {/* 선택된 탭의 화면만 보여주기 */}
           {/* 물건이 하나도 없으면(첫 실행) 재고 대신 템플릿 고르기 */}

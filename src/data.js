@@ -30,3 +30,23 @@ export const templateItems = [
   { name: '쓰레기봉투', location: 'living', minQuantity: 5, consumable: false },
   { name: '물티슈', location: 'living', minQuantity: 1, consumable: true },
 ]
+
+// 글꼴 고르기 (메뉴의 '글꼴·글자 크기'). css는 CSS 변수 --font에 넣을 값
+// 갈무리 글꼴들은 index.html에서 불러온 galmuri.css에 다 들어 있음
+// 기본 고딕은 기기에 원래 있는 글꼴이라 따로 내려받지 않음
+export const fontOptions = [
+  { value: 'galmuri11', label: '갈무리', css: "'Galmuri11', 'Courier New', monospace" },
+  { value: 'galmuri14', label: '갈무리 굵은 픽셀', css: "'Galmuri14', 'Courier New', monospace" },
+  {
+    value: 'system',
+    label: '기본 고딕',
+    css: "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif",
+  },
+]
+
+// 글자 크기 고르기. px는 html 글자 크기 (CSS의 rem이 이 값을 기준으로 커지고 작아짐)
+export const sizeOptions = [
+  { value: 'small', label: '작게', px: 14 },
+  { value: 'normal', label: '보통', px: 16 },
+  { value: 'large', label: '크게', px: 18 },
+]
