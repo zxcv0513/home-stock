@@ -4,6 +4,7 @@ import LocationManager from './LocationManager.jsx'
 
 function StockList({
   items,
+  today,
   onChangeQuantity,
   onChangeExpiry,
   onDelete,
@@ -94,6 +95,7 @@ function StockList({
             key={item.id}
             no={index + 1}
             item={item}
+            today={today}
             onChangeQuantity={onChangeQuantity}
             onChangeExpiry={onChangeExpiry}
             manageMode={manageMode}

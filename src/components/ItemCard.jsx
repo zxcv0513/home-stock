@@ -3,12 +3,12 @@ import { toast, ask } from '../feedback.js'
 import ExpiryPicker from './ExpiryPicker.jsx'
 
 // 오늘부터 유통기한까지 며칠 남았는지 계산 (지났으면 음수)
-function getDaysLeft(expiry) {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0) // 오늘 0시로 맞추기 (시간은 빼고 날짜만 비교)
+// today: App이 들고 있는 오늘 날짜 '2026-12-01' (자정이 지나면 App이 바꿔줌)
+function getDaysLeft(expiry, today) {
+  const start = new Date(today + 'T00:00:00') // 오늘 0시
   const end = new Date(expiry + 'T00:00:00') // 유통기한 날 0시
   const oneDay = 1000 * 60 * 60 * 24 // 하루를 밀리초로
-  return Math.round((end - today) / oneDay)
+  return Math.round((end - start) / oneDay)
 }
 
 // 남은 날짜를 'D-3', 'D-day', 'D+2' 글자로 바꾸기
@@ -29,6 +29,7 @@ function getDdayClass(daysLeft) {
 function ItemCard({
   no,
   item,
+  today,
   onChangeQuantity,
   onChangeExpiry,
   manageMode,
@@ -100,10 +101,10 @@ function ItemCard({
           />
         ) : item.expiry ? (
           <button
-            className={'text-button ' + getDdayClass(getDaysLeft(item.expiry))}
+            className={'text-button ' + getDdayClass(getDaysLeft(item.expiry, today))}
             onClick={() => setEditingExpiry(true)}
           >
-            {getDdayText(getDaysLeft(item.expiry))} · {item.expiry} ✎
+            {getDdayText(getDaysLeft(item.expiry, today))} · {item.expiry} ✎
           </button>
         ) : (
           <button className="text-button item-expiry" onClick={() => setEditingExpiry(true)}>
