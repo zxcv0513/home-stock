@@ -32,9 +32,11 @@ App (items 배열 관리 + localStorage)
 ├─ ItemForm (추가 탭)
 ├─ TemplatePicker (필수템 템플릿 고르기: 첫 실행 시 재고 탭, 또는 추가 탭에서 열기)
 ├─ HouseSetup (로그인했는데 집이 없을 때: 새 집 만들기 또는 집 코드로 참여하기)
+│  └─ JoinForm (집 코드 입력 + '지금 재고 합치기' 체크박스, 메뉴의 '다른 집에 참여하기' 화면도 같이 씀)
 ├─ SideMenu (헤더 오른쪽 위 햄버거 버튼 → 옆에서 나오는 메뉴 패널, 항목은 App의 menuItems 배열)
 └─ TabBar (아래 탭)
 data.js: 기본 구역(defaultLocations), 필수템 템플릿(templateItems)
+merge.js: 다른 집에 참여할 때 내 재고를 그 집에 합치기 (같은 이름 물건은 수량 더하기, 같은 이름 구역은 하나로)
 firebase.js: Firebase 연결(auth, googleProvider, db) / house.js: Firestore와 집 데이터 주고받기
 Firestore: houses/{집 코드} = { items, locations, extras, members: [uid], names: { uid: 이름 }, joinUntil }, users/{uid} = { houseId }
 멤버 내보내기: members[0] = 방장(집 만든 사람)만 가능, 메뉴의 '내보내기: 이름'. 내보내진 사람은 읽기 거절(permission-denied)을 받으면 users 문서를 지우고 집 만들기 화면으로

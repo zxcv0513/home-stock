@@ -12,7 +12,14 @@
       rel="stylesheet"
     />
     <!-- 한글용 픽셀 글꼴 (갈무리) -->
-    <link href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css" rel="stylesheet" />
+    <!-- 버전을 2.40.3으로 고정 + integrity(파일 지문): 파일 내용이 한 글자라도 바뀌면 브라우저가 안 씀 -->
+    <!-- 버전을 올리고 싶으면 주소의 버전과 integrity 값을 같이 바꿔야 함 -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css"
+      rel="stylesheet"
+      integrity="sha384-55uQGdclWjXwWY0yHikdtcfcat9pPBqMBCVFIeWjRhvPPUYbpJLhIJegzTcFoh/A"
+      crossorigin="anonymous"
+    />
     <title>home-stock</title>
     <meta name="description" content="우리 집에 뭐가 있더라? 떨어진 물건은 장보기 목록에 자동으로, 유통기한은 D-day로 한눈에." />
 

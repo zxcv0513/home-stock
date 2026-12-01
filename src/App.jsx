@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import StockList from './components/StockList.jsx'
 import ItemForm from './components/ItemForm.jsx'
 import TabBar from './components/TabBar.jsx'
@@ -6,6 +6,8 @@ import ShoppingList from './components/ShoppingList.jsx'
 import TemplatePicker from './components/TemplatePicker.jsx'
 import SideMenu from './components/SideMenu.jsx'
 import HouseSetup from './components/HouseSetup.jsx'
+import JoinForm from './components/JoinForm.jsx'
+import { mergeHouse } from './merge.js'
 import { defaultLocations } from './data.js'
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
 import { auth, googleProvider } from './firebase.js'
@@ -103,6 +105,11 @@ function App() {
   const [serverData, setServerData] = useState('')
   // 집 멤버 정보: members[0]이 방장, names는 { 사용자 id: 이름 }
   const [people, setPeople] = useState({ members: [], names: {} })
+  // 다른 집에 참여할 때 합칠 내 재고 (참여 직후 그 집 데이터가 처음 오면 합치고 비움)
+  // useRef: 바뀌어도 화면을 다시 그리지 않는 '메모 칸'. 구독 함수 안에서도 최신 값을 읽을 수 있음
+  const pendingMerge = useRef(null)
+  // 메뉴의 '다른 집에 참여하기' 화면을 열었는지
+  const [showJoin, setShowJoin] = useState(false)
 
   // 이 기기에 남은 집 재고를 지우고 '집 없음' 상태로 (로그아웃·내보내졌을 때)
   // houseId를 같이 비워야 '온라인 저장'이 빈 목록을 서버에 올리지 않음
@@ -121,10 +128,13 @@ function App() {
     const unsubscribe = listenHouse(
       houseId,
       (house, info) => {
-        setItems(house.items)
-        setLocations(house.locations)
-        setExtras(house.extras)
         setServerData(JSON.stringify(house)) // 서버와 같은 상태라고 기억
+        // 합칠 내 재고가 있으면 합친 걸 보여줌 → 서버와 달라졌으니 '온라인 저장'이 합친 걸 올림
+        const shown = pendingMerge.current ? mergeHouse(house, pendingMerge.current) : house
+        pendingMerge.current = null // 한 번만 합치기
+        setItems(shown.items)
+        setLocations(shown.locations)
+        setExtras(shown.extras)
         setPeople(info)
         setLoading(false)
         // 예전에 만든·참여한 집이라 내 이름이 없으면 적어두기 (방장이 누군지 알아볼 수 있게)
@@ -164,26 +174,29 @@ function App() {
   }
 
   // 집 코드로 다른 사람의 집에 참여하기
-  // 참여하면 이 기기의 재고 대신 그 집의 재고를 보게 됨
-  async function handleJoinHouse(code) {
+  // merge가 true면 지금 재고를 그 집에 합치고, false면 그 집 재고만 보게 됨
+  async function handleJoinHouse(code, merge) {
     // ' #abc123 ' → 'ABC123' (공백·#을 빼고 대문자로)
     const houseCode = code.trim().replace('#', '').toUpperCase()
     if (houseCode === '' || houseCode === houseId) return
     try {
       await joinHouse(user.uid, nameOf(user), houseCode)
+      // 참여에 성공한 다음에 합칠 재고를 기억 (실패하면 합칠 일도 없으니까)
+      pendingMerge.current = merge ? { items, locations, extras } : null
       setServerData('') // 새 집 데이터를 받기 전에 지금 재고로 덮어쓰지 않게
       setHouseId(houseCode) // → 실시간 구독이 새 집으로 바뀜
       setNeedHouse(false)
+      setShowJoin(false)
       setTab('stock')
     } catch (error) {
       alert(`집에 참여하지 못했어요. 코드가 틀렸거나 초대 시간(10분)이 지났어요 (${error.code})`)
     }
   }
 
-  // 메뉴: 다른 집 코드를 물어보고 참여하기
-  function askJoinHouse() {
-    const code = prompt('참여할 집 코드를 입력해 주세요 (예: ABC123)\n지금 보고 있는 재고 대신 그 집 재고를 보게 돼요.')
-    if (code) handleJoinHouse(code) // 취소하면 null이라 아무것도 안 함
+  // 메뉴: '다른 집에 참여하기' 화면 열기
+  function openJoin() {
+    setShowJoin(true)
+    setShowTemplate(false)
   }
 
   // 메뉴: 초대하기 = 집 코드 복사 + 10분 동안 참여 열기
@@ -234,6 +247,7 @@ function App() {
   function changeTab(newTab) {
     setTab(newTab)
     setShowTemplate(false)
+    setShowJoin(false)
   }
 
   // items가 바뀔 때마다 localStorage에 저장
@@ -433,7 +447,7 @@ function App() {
   // 집에 들어가 있을 때만: 집 코드 공유, 다른 집 참여
   if (houseId) {
     menuItems.push({ label: `같이 쓸 사람 초대하기 (10분간 유효)`, onClick: inviteMember })
-    menuItems.push({ label: '다른 집에 참여하기', onClick: askJoinHouse })
+    menuItems.push({ label: '다른 집에 참여하기', onClick: openJoin })
     // 내가 방장(멤버 목록 첫 번째)이면, 나 말고 다른 멤버마다 내보내기 항목
     if (user && people.members[0] === user.uid) {
       people.members.slice(1).forEach((uid) => {
@@ -479,11 +493,28 @@ function App() {
       {!loading && needHouse && (
         <HouseSetup
           itemCount={items.length}
+          myCount={items.length + extras.length}
           onCreate={handleCreateHouse}
           onJoin={handleJoinHouse}
         />
       )}
-      {!loading && !needHouse && (
+      {/* 메뉴에서 연 '다른 집에 참여하기' 화면 */}
+      {!loading && !needHouse && showJoin && (
+        <div className="house-setup">
+          <h2 className="section-title">다른 집에 참여하기</h2>
+          <p className="hint">받은 집 코드를 넣으면 그 집 재고를 같이 써요. (초대 후 10분 안에)</p>
+          {/* 지금 집 재고는 서버의 지금 집에 그대로 있음 (이 기기 화면에서만 바뀜) */}
+          <JoinForm
+            myCount={items.length + extras.length}
+            dropNote={`합치지 않아도 지금 재고는 지금 집(#${houseId})에 그대로 남아요.`}
+            onJoin={handleJoinHouse}
+          />
+          <button className="copy-button" onClick={() => setShowJoin(false)}>
+            취소
+          </button>
+        </div>
+      )}
+      {!loading && !needHouse && !showJoin && (
         <>
           {/* 선택된 탭의 화면만 보여주기 */}
           {/* 물건이 하나도 없으면(첫 실행) 재고 대신 템플릿 고르기 */}
