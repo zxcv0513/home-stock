@@ -1018,3 +1018,68 @@ button {
   color: var(--paper);
   background: var(--ink);
 }
+
+/* ----- 처음 사용법 안내 (코치마크) ----- */
+/* 투명 판: 안내 중에 뒤의 버튼이 눌리지 않게 화면 전체를 덮음 */
+.coach-blocker {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+}
+
+/* 손전등: 비추는 곳만 뚫려 있고, 바깥은 아주 큰 그림자로 어둡게 */
+.coach-spotlight {
+  position: fixed;
+  z-index: 36;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+  border: 2px dashed var(--paper);
+  pointer-events: none; /* 그림자는 눌림을 막지 않으니, 막는 건 위의 투명 판이 맡음 */
+  transition: all 0.25s; /* 다음 단계로 갈 때 스르륵 옮겨가기 */
+}
+
+/* 설명 쪽지: 영수증 조각 느낌 */
+.coach-note {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 37;
+  width: min(340px, calc(100vw - 32px));
+  padding: 14px 16px 10px;
+  background: var(--paper);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+
+.coach-note h3 {
+  margin: 4px 0 6px;
+  font-size: 1.0625rem;
+}
+
+.coach-note p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.coach-note .coach-step {
+  padding-bottom: 6px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  color: var(--faded);
+  border-bottom: 1px dashed var(--line);
+}
+
+.coach-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.coach-next {
+  padding: 8px 18px;
+  border: none;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}

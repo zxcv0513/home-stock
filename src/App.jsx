@@ -9,6 +9,7 @@ import HouseSetup from './components/HouseSetup.jsx'
 import JoinForm from './components/JoinForm.jsx'
 import FontSettings from './components/FontSettings.jsx'
 import Feedback from './components/Feedback.jsx'
+import Coachmark from './components/Coachmark.jsx'
 import { ask } from './feedback.js'
 import { useItems } from './hooks/useItems.js'
 import { useAuth } from './hooks/useAuth.js'
@@ -40,6 +41,20 @@ function App() {
   const [showJoin, setShowJoin] = useState(false)
   // 글꼴·글자 크기 화면을 열었는지
   const [showFont, setShowFont] = useState(false)
+  // 사용법 안내(코치마크)를 보여줄지: 한 번 끝까지 보거나 건너뛰면 localStorage에 기록 → 다음부터 안 뜸
+  const [showTour, setShowTour] = useState(() => localStorage.getItem('home-stock-tour-done') !== 'true')
+
+  // 사용법 안내를 끝냈을 때
+  function finishTour() {
+    localStorage.setItem('home-stock-tour-done', 'true')
+    setShowTour(false)
+  }
+
+  // 메뉴: 사용법 다시 보기 (재고 탭에서 다시 시작)
+  function replayTour() {
+    changeTab('stock')
+    setShowTour(true)
+  }
 
   // 탭 바꾸기. 다른 탭으로 가면 열려 있던 화면들은 닫기
   function changeTab(newTab) {
@@ -124,6 +139,7 @@ function App() {
   }
   menuItems.push({ label: '글꼴·글자 크기', onClick: () => setShowFont(true) })
   menuItems.push({ label: '필수템 템플릿에서 고르기', onClick: openTemplate })
+  menuItems.push({ label: '사용법 다시 보기', onClick: replayTour })
   menuItems.push({ label: '데이터 초기화', onClick: handleResetAll })
 
   return (
@@ -244,6 +260,10 @@ function App() {
           </footer>
 
           <TabBar tab={tab} onChangeTab={changeTab} />
+
+          {/* 사용법 안내: 재고 탭에 물건이 있을 때만 (− + 버튼을 비춰야 하니까)
+              → 첫 실행이면 템플릿을 고른 직후에 뜸 */}
+          {showTour && tab === 'stock' && items.length > 0 && <Coachmark onDone={finishTour} />}
         </>
       )}
     </div>
